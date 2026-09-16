@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Deletrea Teclado Libre</title>
+<meta name="theme-color" content="#5f5f5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Deletrea">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" type="image/png" href="icono-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  /* Roboto guardada junto a la app: funciona sin internet */
+  @font-face {
+    font-family: "Roboto";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("fuentes/roboto-700.woff2") format("woff2");
+  }
+
+  /* Un solo aspecto, a propósito: el de la app Deletrea en Android. */
+  :root {
+    --fondo: #5f5f5f;
+    --panel: #070707;
+    --tecla-on: #ffffff;
+    --tecla-off: #262626;
+    --util-off: #8a8a8a;
+    --destello: #5ad469;
+    --tarjeta: #454545;
+    --tarjeta-pulsada: #373737;
+    --escuchar: #2e6b3e;
+    --tinta: #f2f2f2;
+    --tenue: #d4d4d4;
+    color-scheme: dark;
+  }
+  html { height: 100%; box-sizing: border-box; background: var(--fondo); -webkit-text-size-adjust: 100%; }
+  *, *::before, *::after { box-sizing: inherit; }
+  body {
+    height: 100%;
+    margin: 0;
+    padding-top: max(10px, env(safe-area-inset-top, 0px));
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    background: var(--fondo);
+    color: var(--tinta);
+    font-family: "Roboto", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, select { font-family: inherit; touch-action: manipulation; }
+
+  /* --- controles del adulto --- */
+  .controles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .btn {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--tarjeta);
+    color: var(--tinta);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn:active { background: var(--tarjeta-pulsada); }
+  .btn.escuchar { background: var(--escuchar); }
+  .btn:focus-visible, .tecla:focus-visible, select:focus-visible { outline: 3px solid var(--destello); outline-offset: 2px; }
+  .ajuste {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 4px 3px 12px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.16);
+  }
+  .ajuste .nombre { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tenue); margin-right: 4px; }
+  .ajuste .btn { min-height: 38px; min-width: 40px; padding: 0 10px; font-size: 20px; line-height: 1; }
+  .ajuste .valor { min-width: 4.4em; text-align: center; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ajuste .btn.modo { font-size: 15px; min-width: 5.2em; }
+  .ajuste select {
+    min-height: 38px;
+    max-width: 14em;
+    border: 0;
+    border-radius: 10px;
+    padding: 0 8px;
+    background: var(--tarjeta);
+    color: var(--tinta);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .contador { font-size: 13px; color: var(--tenue); font-variant-numeric: tabular-nums; }
+  .aviso { font-size: 14px; color: #ffd9a8; min-height: 0; }
+
+  /* --- mensaje --- */
+  .indicacion { margin: 0; font-size: 20px; font-weight: 700; color: var(--tenue); flex: 0 0 auto; }
+  .mensaje {
+    flex: 0 0 auto;
+    margin: 0;
+    min-height: 1.25em;
+    max-height: 2.5em;
+    overflow-y: auto;
+    font-size: clamp(26px, 4.6vw, 44px);
+    font-weight: 700;
+    line-height: 1.25;
+    color: #ffffff;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    letter-spacing: 0.02em;
+  }
+  .cursor { color: var(--destello); }
+  .cursor.apagado { color: transparent; }
+
+  /* --- teclado: centrado a lo ancho y apoyado abajo --- */
+  .zona { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; align-items: flex-end; }
+  .teclado {
+    width: calc(var(--ancho, 100) * 1%);
+    height: calc(var(--alto, 100) * 1%);
+    padding: 10px;
+    border-radius: 16px;
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .teclado.oculto { opacity: 0; }
+  .fila { flex: 1 1 0; min-height: 0; display: flex; gap: 6px; }
+  .tecla {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--tecla-on);
+    font-size: var(--letra, 28px);
+    font-weight: 700;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .tecla.util { font-size: var(--util, 13px); }
+  .tecla.doble { flex-grow: 2; }
+  .tecla.destello { background: var(--destello); }
+  .teclado.apagado .tecla { color: var(--tecla-off); }
+  .teclado.apagado .tecla.borrar { color: var(--tecla-on); }
+  .teclado.apagado .tecla.espacio { color: var(--util-off); }
+</style>
+</head>
+<body>
+
+<div class="controles" role="toolbar" aria-label="Controles del adulto">
+  <button class="btn" id="borrar-todo" type="button">Borrar todo</button>
+  <button class="btn escuchar" id="escuchar" type="button">Escuchar</button>
+
+  <div class="ajuste" role="group" aria-label="Pausa tras cada letra">
+    <span class="nombre">Pausa</span>
+    <button class="btn" id="pausa-menos" type="button" aria-label="Menos pausa">−</button>
+    <span class="valor" id="pausa-valor" aria-live="polite">0 s</span>
+    <button class="btn" id="pausa-mas" type="button" aria-label="Más pausa">+</button>
+    <button class="btn modo" id="pausa-modo" type="button" aria-label="Cómo se ve el teclado durante la pausa">gris</button>
+  </div>
+
+  <div class="ajuste" role="group" aria-label="Ancho del teclado">
+    <span class="nombre">Ancho</span>
+    <button class="btn" id="ancho-menos" type="button" aria-label="Menos ancho">−</button>
+    <span class="valor" id="ancho-valor">100%</span>
+    <button class="btn" id="ancho-mas" type="button" aria-label="Más ancho">+</button>
+  </div>
+
+  <div class="ajuste" role="group" aria-label="Alto del teclado">
+    <span class="nombre">Alto</span>
+    <button class="btn" id="alto-menos" type="button" aria-label="Menos alto">−</button>
+    <span class="valor" id="alto-valor">100%</span>
+    <button class="btn" id="alto-mas" type="button" aria-label="Más alto">+</button>
+  </div>
+
+  <div class="ajuste" role="group" aria-label="Voz">
+    <span class="nombre">Voz</span>
+    <select id="voz" aria-label="Voz en español"></select>
+  </div>
+
+  <span class="contador" id="contador" title="Toques que hizo mientras el teclado estaba en pausa">Toques en pausa: 0</span>
+  <span class="aviso" id="aviso" role="status"></span>
+</div>
+
+<p class="indicacion">Escribe libremente</p>
+<p class="mensaje" id="mensaje" aria-live="polite"><span class="cursor" id="cursor">|</span></p>
+
+<div class="zona">
+  <div class="teclado" id="teclado" aria-label="Teclado"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var FILAS = [
+    ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+    ["A", "S", "D", "F", "G", "H", "J", "K", "L", "Ñ"],
+    ["BORRAR", "Z", "X", "C", "V", "B", "N", "M", "ESPACIO"]
+  ];
+  var PAUSAS_MS = [0, 500, 1000, 1500, 2000, 3000];
+  var CLAVE = "deletrea-teclado-libre-v1";
+
+  var ajustes = { pausaMs: 0, modo: "gris", ancho: 100, alto: 100, voz: "" };
+  try {
+    var guardado = JSON.parse(localStorage.getItem(CLAVE) || "null");
+    if (guardado) {
+      if (PAUSAS_MS.indexOf(guardado.pausaMs) >= 0) ajustes.pausaMs = guardado.pausaMs;
+      if (guardado.modo === "gris" || guardado.modo === "oculto") ajustes.modo = guardado.modo;
+      if (guardado.ancho >= 50 && guardado.ancho <= 100) ajustes.ancho = guardado.ancho;
+      if (guardado.alto >= 50 && guardado.alto <= 100) ajustes.alto = guardado.alto;
+      if (typeof guardado.voz === "string") ajustes.voz = guardado.voz;
+    }
+  } catch (e) { /* sin almacenamiento: se usan los valores por defecto */ }
+
+  function guardar() {
+    try { localStorage.setItem(CLAVE, JSON.stringify(ajustes)); } catch (e) { /* nada */ }
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var teclado = $("teclado"), mensaje = $("mensaje"), cursor = $("cursor");
+  var aviso = $("aviso"), contador = $("contador");
+
+  var escrito = "";
+  var enPausa = false, tApagar = null, tFin = null, toquesEnPausa = 0;
+
+  // --- teclado ---
+  FILAS.forEach(function (fila) {
+    var f = document.createElement("div");
+    f.className = "fila";
+    fila.forEach(function (letra) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "tecla";
+      b.dataset.letra = letra;
+      if (letra === "BORRAR") { b.className += " util borrar"; b.textContent = "BORRAR"; b.setAttribute("aria-label", "Borrar la última letra"); }
+      else if (letra === "ESPACIO") { b.className += " util espacio doble"; b.textContent = "ESPACIO"; b.setAttribute("aria-label", "Espacio"); }
+      else { b.textContent = letra; }
+      b.addEventListener("click", function () { tocar(letra, b); });
+      f.appendChild(b);
+    });
+    teclado.appendChild(f);
+  });
+
+  function tocar(letra, boton) {
+    if (enPausa) {
+      // No hace nada, pero se cuenta: dice si espera o sigue tocando por inercia.
+      toquesEnPausa += 1;
+      pintarContador();
+      return;
+    }
+    if (letra === "BORRAR") {
+      escrito = escrito.slice(0, -1);
+      pintarMensaje();
+      return;
+    }
+    escrito += (letra === "ESPACIO") ? " " : letra;
+    pintarMensaje();
+    destellar(boton);
+    if (ajustes.pausaMs > 0) pausar(ajustes.pausaMs);
+  }
+
+  function destellar(boton) {
+    boton.classList.add("destello");
+    setTimeout(function () { boton.classList.remove("destello"); }, 180);
+  }
+
+  function pausar(ms) {
+    cancelarPausa();
+    enPausa = true;
+    // el destello verde se alcanza a ver antes de apagar
+    tApagar = setTimeout(function () {
+      teclado.classList.add(ajustes.modo === "oculto" ? "oculto" : "apagado");
+    }, Math.min(200, ms / 2));
+    tFin = setTimeout(cancelarPausa, ms);
+  }
+
+  function cancelarPausa() {
+    clearTimeout(tApagar); clearTimeout(tFin);
+    tApagar = tFin = null;
+    enPausa = false;
+    teclado.classList.remove("apagado", "oculto");
+  }
+
+  // --- mensaje y cursor ---
+  function pintarMensaje() {
+    mensaje.replaceChildren(document.createTextNode(escrito), cursor);
+    mensaje.scrollTop = mensaje.scrollHeight;
+  }
+  var sinMovimiento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!sinMovimiento) {
+    setInterval(function () { cursor.classList.toggle("apagado"); }, 500);
+  }
+
+  function pintarContador() {
+    contador.textContent = "Toques en pausa: " + toquesEnPausa;
+  }
+
+  // --- tamaño de letra según el tamaño real de cada tecla (como en Kivy) ---
+  function ajustarLetra() {
+    var cs = getComputedStyle(teclado);
+    var anchoInterno = teclado.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var altoInterno = teclado.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    var anchoTecla = (anchoInterno - 9 * 6) / 10;
+    var altoTecla = (altoInterno - 2 * 8) / 3;
+    var lado = Math.max(10, Math.min(anchoTecla, altoTecla));
+    teclado.style.setProperty("--letra", Math.round(lado * 0.62) + "px");
+    teclado.style.setProperty("--util", Math.max(10, Math.round(lado * 0.26)) + "px");
+  }
+  if (window.ResizeObserver) { new ResizeObserver(ajustarLetra).observe(teclado); }
+  window.addEventListener("resize", ajustarLetra);
+
+  // --- ajustes ---
+  function textoPausa(ms) { return (ms / 1000).toString() + " s"; }
+  function pintarAjustes() {
+    $("pausa-valor").textContent = textoPausa(ajustes.pausaMs);
+    $("pausa-modo").textContent = ajustes.modo;
+    $("ancho-valor").textContent = ajustes.ancho + "%";
+    $("alto-valor").textContent = ajustes.alto + "%";
+    teclado.style.setProperty("--ancho", ajustes.ancho);
+    teclado.style.setProperty("--alto", ajustes.alto);
+    ajustarLetra();
+  }
+  function cambiarPausa(paso) {
+    var i = PAUSAS_MS.indexOf(ajustes.pausaMs);
+    ajustes.pausaMs = PAUSAS_MS[Math.max(0, Math.min(PAUSAS_MS.length - 1, i + paso))];
+    pintarAjustes(); guardar();
+  }
+  function cambiarTamano(cual, d) {
+    ajustes[cual] = Math.max(50, Math.min(100, ajustes[cual] + d));
+    pintarAjustes(); guardar();
+  }
+  $("pausa-menos").addEventListener("click", function () { cambiarPausa(-1); });
+  $("pausa-mas").addEventListener("click", function () { cambiarPausa(1); });
+  $("pausa-modo").addEventListener("click", function () {
+    ajustes.modo = ajustes.modo === "gris" ? "oculto" : "gris";
+    pintarAjustes(); guardar();
+  });
+  $("ancho-menos").addEventListener("click", function () { cambiarTamano("ancho", -5); });
+  $("ancho-mas").addEventListener("click", function () { cambiarTamano("ancho", 5); });
+  $("alto-menos").addEventListener("click", function () { cambiarTamano("alto", -5); });
+  $("alto-mas").addEventListener("click", function () { cambiarTamano("alto", 5); });
+
+  $("borrar-todo").addEventListener("click", function () {
+    cancelarPausa();
+    escrito = "";
+    toquesEnPausa = 0;
+    pintarMensaje(); pintarContador();
+    aviso.textContent = "";
+  });
+
+  // --- voz del propio dispositivo ---
+  var sintesis = window.speechSynthesis;
+  var selectorVoz = $("voz");
+  var PREFERENCIA = ["es-pe", "es-419", "es-mx", "es-us", "es-co", "es-ar", "es-cl", "es-es"];
+
+  function vocesEspanol() {
+    if (!sintesis) return [];
+    return sintesis.getVoices().filter(function (v) {
+      return (v.lang || "").toLowerCase().indexOf("es") === 0;
+    }).sort(function (a, b) {
+      var ia = PREFERENCIA.indexOf(a.lang.toLowerCase().replace("_", "-"));
+      var ib = PREFERENCIA.indexOf(b.lang.toLowerCase().replace("_", "-"));
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+  }
+  function llenarVoces() {
+    var voces = vocesEspanol();
+    selectorVoz.replaceChildren();
+    if (!voces.length) {
+      var o = document.createElement("option");
+      o.textContent = sintesis ? "Voz del sistema" : "Sin voz";
+      o.value = "";
+      selectorVoz.appendChild(o);
+      return;
+    }
+    voces.forEach(function (v) {
+      var o = document.createElement("option");
+      o.value = v.name;
+      o.textContent = v.name + " (" + v.lang + ")";
+      if (v.name === ajustes.voz) o.selected = true;
+      selectorVoz.appendChild(o);
+    });
+  }
+  selectorVoz.addEventListener("change", function () { ajustes.voz = selectorVoz.value; guardar(); });
+  if (sintesis) {
+    llenarVoces();
+    if ("onvoiceschanged" in sintesis) sintesis.onvoiceschanged = llenarVoces;
+  } else {
+    llenarVoces();
+  }
+
+  $("escuchar").addEventListener("click", function () {
+    var texto = escrito.trim();
+    if (!texto) { aviso.textContent = "Todavía no hay nada escrito."; return; }
+    if (!sintesis || typeof SpeechSynthesisUtterance === "undefined") {
+      aviso.textContent = "Este navegador no tiene voz. Prueben en Safari.";
+      return;
+    }
+    aviso.textContent = "";
+    var dicho = new SpeechSynthesisUtterance(texto.toLowerCase());
+    var voces = vocesEspanol();
+    var elegida = voces.filter(function (v) { return v.name === selectorVoz.value; })[0] || voces[0];
+    if (elegida) { dicho.voice = elegida; dicho.lang = elegida.lang; } else { dicho.lang = "es-MX"; }
+    dicho.rate = 0.95;
+    dicho.onerror = function () { aviso.textContent = "No se pudo reproducir la voz en este navegador."; };
+    sintesis.cancel();
+    sintesis.speak(dicho);
+  });
+
+  pintarAjustes();
+  pintarMensaje();
+  pintarContador();
+})();
+</script>
+
+<script>
+  // Guarda la app en el iPad para que abra sin internet.
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>
