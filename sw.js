@@ -19,7 +19,8 @@ self.addEventListener("install", function (e) {
 self.addEventListener("activate", function (e) {
   e.waitUntil(
     caches.keys().then(function (claves) {
-      return Promise.all(claves.filter(function (k) { return k !== VERSION; })
+      // solo las suyas: Deletrea Casa (casa/) guarda las propias en este mismo origen
+      return Promise.all(claves.filter(function (k) { return k.indexOf("deletrea-teclado-libre-") === 0 && k !== VERSION; })
         .map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );

@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Deletrea Casa</title>
+<meta name="theme-color" content="#f3efe6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Deletrea Casa">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" type="image/png" href="icono-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  @font-face { font-family: "Roboto"; font-weight: 700; font-display: swap; src: url("../fuentes/roboto-700.woff2") format("woff2"); }
+  :root {
+    --fondo: #f3efe6; --tinta: #1d1d1d; --tenue: #6b6b6b; --linea: #d8d2c4;
+    --amarillo: #ffe17a; --verde: #9fdc8c; --azul: #9cc8f2; --naranja: #ffbe7d;
+    --rojo: #f59a9a; --rosa: #f6b8d9; --gris: #dcdcdc; --carpeta: #c9b8ec; --blanco: #ffffff;
+    --abc: #2b2b2b; --panel: #070707; --tecla: #ffffff; --tecla-off: #2a2a2a;
+    --destello: #5ad469; --adulto: #e8e3d6; --acento: #2e6b3e; --otra: #d7d0f0;
+    --gap: 10px;
+  }
+  html, body { height: 100%; margin: 0; }
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    background: var(--fondo); color: var(--tinta);
+    font-family: "Roboto", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-weight: 700;
+    overflow: hidden; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+             max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  button, input, select, textarea { font-family: inherit; font-weight: 700; touch-action: manipulation; }
+  .vista { display: none; height: 100%; flex-direction: column; gap: var(--gap); }
+  .vista.activa { display: flex; }
+
+  /* ---------- barra de mensaje (arriba) ---------- */
+  .barra { flex: 0 0 auto; display: flex; gap: 8px; align-items: stretch; min-height: 72px; }
+  .mensaje {
+    flex: 1 1 auto; min-width: 0; display: flex; gap: 8px; align-items: center;
+    background: var(--blanco); border: 2px solid var(--linea); border-radius: 14px; padding: 4px 8px;
+    overflow: hidden; cursor: pointer;
+  }
+  .mensaje .pieza { display: flex; align-items: center; gap: 4px; font-size: 20px; white-space: nowrap; }
+  .mensaje .pieza img { height: 52px; width: 52px; object-fit: contain; }
+  .mensaje .vacio { color: var(--tenue); font-size: 16px; }
+  .bbarra { flex: 0 0 auto; min-width: 64px; border: 0; border-radius: 14px; background: var(--gris); font-size: 22px; color: var(--tinta); }
+  .bbarra.abc { background: var(--abc); color: #fff; font-size: 24px; min-width: 84px; }
+  .esquina { flex: 0 0 auto; width: 44px; border: 0; background: transparent; color: #c9c2b2; font-size: 22px; }
+
+  /* ---------- grilla del tablero ---------- */
+  .grilla {
+    flex: 1 1 auto; min-height: 0; display: grid; gap: var(--gap);
+    grid-template-columns: repeat(var(--cols, 6), 1fr); grid-template-rows: repeat(var(--filas, 4), 1fr);
+  }
+  .celda {
+    position: relative; min-width: 0; min-height: 0; border: 3px solid rgba(0,0,0,.12); border-radius: 16px;
+    background: var(--blanco); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 4px; cursor: pointer; color: var(--tinta);
+  }
+  .celda img { flex: 1 1 auto; min-height: 0; width: 100%; object-fit: contain; pointer-events: none; }
+  .celda .txt.sola { font-size: clamp(16px, 2.6vw, 30px); flex: 1 1 auto; display: flex; align-items: center; }
+  .celda .txt { flex: 0 0 auto; font-size: clamp(13px, 1.9vw, 22px); line-height: 1.1; text-align: center; padding-top: 2px; }
+  .celda:active { transform: scale(.97); }
+  .c-amarillo { background: var(--amarillo); } .c-verde { background: var(--verde); }
+  .c-azul { background: var(--azul); } .c-naranja { background: var(--naranja); }
+  .c-rojo { background: var(--rojo); } .c-rosa { background: var(--rosa); } .c-gris { background: var(--gris); }
+  .celda.carpeta { background: var(--carpeta); border-top-width: 12px; }
+  .celda.carpeta.c-rojo { background: var(--rojo); } .celda.carpeta.c-rosa { background: var(--rosa); }
+  .celda.abc { background: var(--abc); color: #fff; }
+  .celda.abc .grande { font-size: clamp(28px, 5vw, 56px); }
+  .celda.vacia { visibility: hidden; }
+  .celda.dicha { outline: 5px solid var(--acento); }
+  .titulo-carpeta { font-size: 22px; align-self: center; }
+  .provisional { font-size: 12px; color: #9a5b00; }
+  .paginas { flex: 0 0 auto; display: none; justify-content: space-between; align-items: center; }
+  .paginas.on { display: flex; }
+  .paginas button { min-width: 88px; min-height: 48px; border: 0; border-radius: 12px; background: var(--gris); font-size: 22px; }
+
+  /* ---------- teclado (el de Deletrea) ---------- */
+  .zona-teclado { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; align-items: flex-end; }
+  .teclado {
+    width: calc(var(--ancho, 100) * 1%); height: calc(var(--alto, 100) * 1%);
+    padding: 10px; border-radius: 16px; background: var(--panel); display: flex; flex-direction: column; gap: 8px;
+  }
+  .fila { flex: 1 1 0; min-height: 0; display: flex; gap: 6px; }
+  .tecla {
+    flex: 1 1 0; min-width: 0; padding: 0; border: 0; border-radius: 12px; background: transparent;
+    color: var(--tecla); font-size: var(--letra, 28px); line-height: 1; display: flex; align-items: center; justify-content: center;
+  }
+  .tecla.util { font-size: var(--util, 13px); } .tecla.doble { flex-grow: 2; }
+  .tecla.off { color: var(--tecla-off); }
+  .tecla.destello { background: var(--destello); color: #000; }
+  .tecla.muestra { background: var(--destello); color: #000; animation: latido .5s ease-in-out 3; }
+  @keyframes latido { 50% { transform: scale(1.08); } }
+  .teclado.espera .tecla { color: var(--tecla-off); }
+  .escrito { flex: 0 0 auto; min-height: 1.3em; font-size: clamp(28px, 5vw, 48px); letter-spacing: .04em; background: var(--blanco); border-radius: 14px; padding: 4px 14px; }
+  .aviso-celular { font-size: 13px; color: #9a5b00; }
+
+  /* ---------- controles del adulto ---------- */
+  .adulto { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .badulto { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--adulto); color: var(--tinta); font-size: 16px; }
+  .badulto.prim { background: var(--acento); color: #fff; }
+  .badulto.chico { min-height: 34px; font-size: 13px; color: var(--tenue); background: transparent; border: 1px solid var(--linea); }
+  .badulto:disabled { opacity: .4; }
+  .pista { font-size: 15px; color: var(--tenue); font-weight: 400; }
+  .hoja { flex: 1 1 auto; min-height: 0; overflow-y: auto; background: var(--blanco); border-radius: 16px; padding: 14px 16px; }
+  .hoja h2 { margin: 4px 0 10px; font-size: 22px; } .hoja h3 { margin: 16px 0 6px; font-size: 16px; color: var(--tenue); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 46px; padding: 0 16px; border: 2px solid var(--linea); border-radius: 23px; background: var(--fondo); font-size: 17px; color: var(--tinta); }
+  .chip.on { background: var(--acento); color: #fff; border-color: var(--acento); }
+  .chip img { height: 30px; vertical-align: middle; margin-right: 4px; }
+  .favs { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  .fav { border: 3px solid var(--linea); border-radius: 14px; background: var(--fondo); padding: 6px; font-size: 15px; }
+  .fav img { width: 100%; height: 70px; object-fit: contain; }
+  .fav.on { border-color: var(--acento); background: #dff0da; }
+  .caritas .chip { font-size: 28px; min-width: 64px; }
+  textarea, input[type=text], input[type=email], input[type=password] {
+    width: 100%; font-size: 17px; padding: 10px; border: 2px solid var(--linea); border-radius: 10px; font-weight: 400;
+  }
+  .fila-ajuste { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+  .nota { font-size: 13px; color: var(--tenue); font-weight: 400; line-height: 1.4; }
+
+  /* ---------- momento: lo que ve Alonso ---------- */
+  .escenario { position: relative; flex: 1 1 auto; min-height: 0; }
+  /* "otra cosa" ARRIBA al centro, mas chica y de otro color: abajo al centro
+     es el lugar que mas atrae su mano (sondeo 24/09-10/10). */
+  .otra {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: min(26%, 220px); height: 18%; min-height: 64px; border: 3px dashed #8f83b8; border-radius: 16px;
+    background: var(--otra); font-size: clamp(16px, 2.4vw, 24px); color: var(--tinta);
+  }
+  /* las dos opciones en espejo: misma fila, misma distancia al centro, mismo tamaño */
+  .opcion {
+    position: absolute; top: 26%; height: 66%; width: 36%; border: 4px solid rgba(0,0,0,.15); border-radius: 22px;
+    background: var(--blanco); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px;
+  }
+  .opcion.izq { left: 6%; } .opcion.der { right: 6%; }
+  /* celular en vertical: mas anchas y menos altas, siguen en espejo */
+  @media (orientation: portrait) {
+    .opcion { top: 24%; height: 46%; width: 43%; }
+    .opcion.izq { left: 4%; } .opcion.der { right: 4%; }
+  }
+  .opcion img { flex: 1 1 auto; min-height: 0; width: 100%; object-fit: contain; pointer-events: none; }
+  .opcion .txt { font-size: clamp(22px, 4vw, 44px); }
+  .escenario.espera .opcion, .escenario.espera .otra { opacity: .28; }
+  .opcion.elegida, .otra.elegida { outline: 8px solid #3b6fd8; }
+  .indic { flex: 0 0 auto; text-align: center; font-size: clamp(22px, 3.4vw, 34px); color: var(--tenue); min-height: 1.3em; }
+  .mini { display: flex; align-items: center; gap: 10px; font-size: 22px; }
+  .mini img { height: 64px; }
+
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center; z-index: 10; }
+  .modal.on { display: flex; }
+  .caja { background: var(--blanco); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 10px; min-width: 280px; }
+  .caja .badulto { min-height: 56px; font-size: 18px; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 16px;
+           border-radius: 12px; font-size: 15px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
+  .toast.on { opacity: .92; }
+  .creditos { font-size: 12px; color: var(--tenue); font-weight: 400; }
+</style>
+</head>
+<body>
+
+<!-- =============================== TABLERO =============================== -->
+<section class="vista activa" id="vTablero">
+  <div class="barra">
+    <div class="mensaje" id="mensaje" title="Tocar para escuchar"></div>
+    <button class="bbarra" id="bQuitar" aria-label="Quitar el último">⌫</button>
+    <button class="bbarra abc" id="bAbc">ABC</button>
+    <button class="esquina" id="esquina" aria-label="Para papá o mamá: mantener apretado">⋯</button>
+  </div>
+  <div class="barra" id="barraCarpeta" style="display:none; min-height:56px">
+    <button class="bbarra" id="bVolver" style="min-width:140px">◀ Portada</button>
+    <span class="titulo-carpeta" id="tituloCarpeta"></span>
+    <span class="provisional" id="avisoProvisional"></span>
+  </div>
+  <div class="grilla" id="grilla"></div>
+  <div class="paginas" id="paginas">
+    <button id="pagAnt">◀</button><span id="pagTxt"></span><button id="pagSig">▶</button>
+  </div>
+</section>
+
+<!-- =============================== TECLADO LIBRE ========================= -->
+<section class="vista" id="vTeclado">
+  <div class="adulto">
+    <button class="badulto" id="tCerrar">◀ Tablero</button>
+    <button class="badulto" id="tEscuchar">Escuchar</button>
+    <button class="badulto" id="tBorrarTodo">Borrar todo</button>
+    <button class="badulto prim" id="tListo">Listo</button>
+    <span class="aviso-celular" id="tAvisoCel"></span>
+  </div>
+  <div class="escrito" id="tEscrito"></div>
+  <div class="zona-teclado"><div class="teclado" id="tecladoLibre"></div></div>
+</section>
+
+<!-- =============================== MOMENTO: PREPARAR (adulto) ============ -->
+<section class="vista" id="vM1">
+  <div class="adulto"><button class="badulto" data-ir="tablero">✕ Cancelar</button><b>Momento de práctica</b></div>
+  <div class="hoja">
+    <h3>¿Qué momento es?</h3><div class="chips" id="m1Tipos"></div>
+    <h3>Elegir 2 opciones <span class="pista" id="m1Pista"></span></h3><div class="favs" id="m1Favs"></div>
+    <h3>Nivel <span class="pista" id="m1Sug"></span></h3><div class="chips" id="m1Nivel"></div>
+    <p class="nota">Las dos opciones aparecen en espejo y el lado se reparte solo, mitad y mitad por pareja.
+      "Otra cosa" va arriba al centro. Antes de encenderlas: <b>"espera… piensa"</b>.
+      Para empezar el nivel 2 conviene ofrecer cosas cuya 1.ª letra ya conoce (M, O, C).</p>
+    <div class="adulto"><button class="badulto prim" id="m1Empezar" disabled>Empezar ▶</button></div>
+  </div>
+</section>
+
+<!-- =============================== MOMENTO: ELEGIR (Alonso) =============== -->
+<section class="vista" id="vM2">
+  <div class="adulto">
+    <button class="badulto chico" id="m2Deshacer">Deshacer toque</button>
+    <button class="badulto chico" id="m2NoResp">No respondió</button>
+    <button class="badulto chico" data-ir="tablero">Cancelar</button>
+  </div>
+  <div class="escenario" id="m2Esc">
+    <button class="otra" id="m2Otra">otra cosa</button>
+    <button class="opcion" id="m2A"><img alt=""><span class="txt"></span></button>
+    <button class="opcion" id="m2B"><img alt=""><span class="txt"></span></button>
+  </div>
+  <div class="indic" id="m2Indic"></div>
+</section>
+
+<!-- =============================== MOMENTO: LETRAS ======================== -->
+<section class="vista" id="vM3">
+  <div class="adulto">
+    <span class="mini" id="m3Mini"></span>
+    <span class="pista" id="m3Pista"></span>
+    <button class="badulto" id="m3PistaDir">Pista de dirección</button>
+    <button class="badulto chico" id="m3Deshacer">Deshacer toque</button>
+    <button class="badulto chico" id="m3Fin">Terminar</button>
+    <span class="aviso-celular" id="m3AvisoCel"></span>
+  </div>
+  <div class="escrito" id="m3Escrito"></div>
+  <div class="zona-teclado"><div class="teclado" id="tecladoM3"></div></div>
+</section>
+
+<!-- =============================== CIERRE (10 s) ========================= -->
+<section class="vista" id="vCierre">
+  <div class="hoja">
+    <h2 id="ciTitulo">Anotar (10 segundos)</h2>
+    <p class="nota" id="ciResumen"></p>
+    <h3>Ayuda <span class="pista">(la más fuerte)</span></h3><div class="chips" id="ciAyuda"></div>
+    <h3>Mano con la que tocó</h3><div class="chips" id="ciMano"></div>
+    <h3>Cansancio</h3><div class="chips caritas" id="ciCansancio"></div>
+    <div id="ciCumplidoBloque"><h3>¿Se cumplió lo que pidió?</h3><div class="chips" id="ciCumplido"></div></div>
+    <div id="ciQueBloque"><h3>¿Qué quería? <span class="pista">(opcional)</span></h3><input type="text" id="ciQue"></div>
+    <h3>Nota <span class="pista">(opcional)</span></h3><textarea id="ciNota" rows="2"></textarea>
+    <div class="adulto" style="margin-top:12px"><button class="badulto prim" id="ciGuardar" disabled>Guardar</button>
+      <button class="badulto chico" id="ciDescartar">Descartar</button></div>
+  </div>
+</section>
+
+<!-- =============================== JUEGO DE LETRA ========================= -->
+<section class="vista" id="vJ1">
+  <div class="adulto"><button class="badulto" data-ir="tablero">✕ Cancelar</button><b>Juego de letra</b></div>
+  <div class="hoja">
+    <p class="nota">Práctica <b>con corrección</b> (lo contrario del sondeo, que mide sin enseñar). Dos teclas encendidas;
+      si se equivoca, se le muestra la correcta. El sondeo semanal sigue solo en Deletrea Sesión.</p>
+    <h3>Letra</h3><div class="chips" id="j1Letra"></div>
+    <h3>Paso</h3><div class="chips" id="j1Paso"></div>
+    <p class="nota" id="j1PasoTxt"></p>
+    <h3>La voz dice la letra por su…</h3><div class="chips" id="j1Voz"></div>
+    <h3>Intentos</h3><div class="chips" id="j1N"></div>
+    <div class="adulto" style="margin-top:12px"><button class="badulto prim" id="j1Empezar">Empezar ▶</button></div>
+  </div>
+</section>
+<section class="vista" id="vJ2">
+  <div class="adulto">
+    <button class="badulto chico" id="j2Repetir">Repetir la letra</button>
+    <button class="badulto chico" id="j2Fin">Terminar</button>
+    <span class="pista" id="j2Prog"></span>
+  </div>
+  <div class="indic" id="j2Indic"></div>
+  <div class="zona-teclado"><div class="teclado" id="tecladoJ"></div></div>
+</section>
+
+<!-- =============================== AJUSTES ================================ -->
+<section class="vista" id="vAjustes">
+  <div class="adulto"><button class="badulto" data-ir="tablero">◀ Tablero</button><b>Ajustes</b></div>
+  <div class="hoja">
+    <h3>Quién usa el equipo</h3><div class="chips" id="ajQuien"></div>
+    <h3>Equipo</h3><div class="chips" id="ajDisp"></div>
+    <h3>Dónde queda el equipo</h3><div class="chips" id="ajUbic"></div>
+    <h3>Nivel actual <span class="pista">(lo decide papá; se comparte entre equipos)</span></h3>
+    <div class="chips" id="ajNivel"></div><p class="nota" id="ajSug"></p>
+    <h3>Voz</h3><div class="fila-ajuste"><select id="ajVoz"></select></div>
+    <h3>Al tocar una letra, la voz dice…</h3><div class="chips" id="ajVozLetra"></div>
+    <h3>"Espera… piensa" antes de encender</h3><div class="chips" id="ajEspera"></div>
+    <h3>Alto del teclado</h3><div class="chips" id="ajAlto"></div>
+    <h3>Supabase</h3>
+    <div id="ajSbFuera">
+      <div class="fila-ajuste"><input type="email" id="ajCorreo" placeholder="correo"></div>
+      <div class="fila-ajuste"><input type="password" id="ajClave" placeholder="contraseña"></div>
+      <div class="fila-ajuste"><button class="badulto prim" id="ajEntrar">Conectar</button></div>
+    </div>
+    <div id="ajSbDentro" style="display:none"><p class="nota" id="ajSbQuien"></p>
+      <div class="fila-ajuste"><button class="badulto" id="ajSubir">Subir ahora</button><button class="badulto chico" id="ajSalir">Desconectar</button></div></div>
+    <p class="nota" id="ajCola"></p>
+    <h3>Créditos</h3>
+    <p class="creditos">Pictogramas: Sergio Palao. Origen: ARASAAC (https://arasaac.org). Licencia: CC BY-NC-SA.
+      Propiedad: Gobierno de Aragón (España). Uso familiar, no comercial.</p>
+    <p class="creditos" id="ajVersion"></p>
+  </div>
+</section>
+
+<div class="modal" id="menuAdulto"><div class="caja">
+  <b>Para papá o mamá</b>
+  <button class="badulto prim" id="maMomento">Momento de práctica</button>
+  <button class="badulto" id="maJuego">Juego de letra</button>
+  <button class="badulto" id="maAjustes">Ajustes</button>
+  <button class="badulto chico" id="maCerrar">Cerrar</button>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="tablero_cboard.js"></script>
+<script src="tablero.js"></script>
+<script src="logica.js"></script>
+<script>
+(function () {
+  "use strict";
+  var L = window.Logica;
+  var APP_VERSION = "casa-0.1 (10/10/2026)";
+  var SB_URL = "https://havgxsolurjqcfzillux.supabase.co";
+  var SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhhdmd4c29sdXJqcWNmemlsbHV4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5MTE0ODksImV4cCI6MjEwMjQ4NzQ4OX0.t-CNgb756yx-d3Xo2FSlf2xDx6oTygYkq0FtLyvO-Fk";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var LS = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  var hoy = function () { return new Date().toLocaleDateString("sv-SE"); };
+  var hora = function () { return new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false }); };
+  var ahora = function () { return (window.performance && performance.now) ? performance.now() : Date.now(); };
+  var toastT;
+  function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("on"); }, 2200); }
+
+  // ------------------------------------------------------------ ajustes
+  var DISP_AUTO = L.detectarDispositivo(navigator.userAgent, screen.width, screen.height, navigator.maxTouchPoints || 0);
+  var AJ = Object.assign({ quien: null, dispositivo: DISP_AUTO, ubicacion: null, nivel: 1, nivel_en: null,
+                           voz: "", voz_letra: "nombre", espera_ms: 1500, alto: 100 }, LS.get("casa-ajustes", {}));
+  function guardarAjustes() { LS.set("casa-ajustes", AJ); }
+  var esCelular = function () { return AJ.dispositivo === "celular"; };
+
+  // ------------------------------------------------------------ voz
+  var sintesis = window.speechSynthesis;
+  function voces() {
+    if (!sintesis) return [];
+    var pref = ["es-pe", "es-419", "es-mx", "es-us", "es-co", "es-ar", "es-cl", "es-es"];
+    return sintesis.getVoices().filter(function (v) { return (v.lang || "").toLowerCase().indexOf("es") === 0; })
+      .sort(function (a, b) {
+        var ia = pref.indexOf(a.lang.toLowerCase().replace("_", "-")), ib = pref.indexOf(b.lang.toLowerCase().replace("_", "-"));
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+      });
+  }
+  function decir(texto) {
+    if (!sintesis || typeof SpeechSynthesisUtterance === "undefined" || !texto) return;
+    var u = new SpeechSynthesisUtterance(String(texto).toLowerCase());
+    var vs = voces(), v = vs.filter(function (x) { return x.name === AJ.voz; })[0] || vs[0];
+    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = "es-MX"; }
+    u.rate = 0.95; sintesis.cancel(); sintesis.speak(u);
+  }
+
+  // ------------------------------------------------------------ Supabase (REST, sin librerias: funciona sin internet)
+  var AUTH = LS.get("casa-auth", null);
+  function pedirToken(grant, cuerpo) {
+    return fetch(SB_URL + "/auth/v1/token?grant_type=" + grant, {
+      method: "POST", headers: { apikey: SB_ANON, "Content-Type": "application/json" }, body: JSON.stringify(cuerpo)
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error_description || j.msg || r.status); return j; }); })
+      .then(function (j) {
+        AUTH = { access: j.access_token, refresh: j.refresh_token, expira: Math.floor(Date.now() / 1000) + (j.expires_in || 3600),
+                 email: (j.user && j.user.email) || (AUTH && AUTH.email) };
+        LS.set("casa-auth", AUTH); return AUTH.access;
+      });
+  }
+  function token() {
+    if (!AUTH) return Promise.reject(new Error("sin conexión a Supabase"));
+    if (AUTH.access && Date.now() / 1000 < AUTH.expira - 60) return Promise.resolve(AUTH.access);
+    return pedirToken("refresh_token", { refresh_token: AUTH.refresh });
+  }
+  function enviar(tabla, fila) {
+    return token().then(function (t) {
+      return fetch(SB_URL + "/rest/v1/" + tabla + "?on_conflict=id", {
+        method: "POST",
+        headers: { apikey: SB_ANON, Authorization: "Bearer " + t, "Content-Type": "application/json",
+                   Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify(fila)
+      }).then(function (r) { if (!r.ok) return r.text().then(function (x) { throw new Error(r.status + " " + x); }); });
+    });
+  }
+  var cola = new L.Cola(LS.get("casa-cola", []), function (items) { LS.set("casa-cola", items); pintarCola(); });
+  function subir() {
+    if (!AUTH || !navigator.onLine) { pintarCola(); return Promise.resolve(0); }
+    return cola.vaciar(enviar).then(function (n) {
+      if (cola.fallidos.length) LS.set("casa-fallidos", LS.get("casa-fallidos", []).concat(cola.fallidos).slice(-100));
+      cola.fallidos = []; pintarCola(); return n;
+    });
+  }
+  function poner(tabla, fila) { cola.poner(tabla, fila); subir(); }
+  window.addEventListener("online", subir);
+  setInterval(subir, 60000);
+
+  // nivel compartido entre equipos: una fila 'principal'
+  function traerAjustesCompartidos() {
+    if (!AUTH || !navigator.onLine) return;
+    token().then(function (t) {
+      return fetch(SB_URL + "/rest/v1/deletrea_casa_ajustes?id=eq.principal&select=*", { headers: { apikey: SB_ANON, Authorization: "Bearer " + t } });
+    }).then(function (r) { return r.ok ? r.json() : []; }).then(function (filas) {
+      var f = filas && filas[0];
+      if (f && f.nivel && (!AJ.nivel_en || f.actualizado_en > AJ.nivel_en)) {
+        AJ.nivel = f.nivel; AJ.nivel_en = f.actualizado_en; guardarAjustes();
+      }
+    }).catch(function () {});
+  }
+  function cambiarNivel(n) {
+    AJ.nivel = n; AJ.nivel_en = new Date().toISOString(); guardarAjustes();
+    poner("deletrea_casa_ajustes", { id: "principal", nivel: n, actualizado_en: AJ.nivel_en, actualizado_por: AJ.quien });
+  }
+
+  // ------------------------------------------------------------ navegacion
+  var VISTAS = { tablero: "vTablero", teclado: "vTeclado", m1: "vM1", m2: "vM2", m3: "vM3", cierre: "vCierre",
+                 j1: "vJ1", j2: "vJ2", ajustes: "vAjustes" };
+  function ir(v) {
+    Object.keys(VISTAS).forEach(function (k) { $(VISTAS[k]).classList.toggle("activa", k === v); });
+    if (v === "tablero") pintarTablero();
+    setTimeout(ajustarTeclados, 0);
+  }
+  document.querySelectorAll("[data-ir]").forEach(function (b) {
+    b.addEventListener("click", function () { cancelarTimers(); ir(b.dataset.ir); });
+  });
+
+  // ------------------------------------------------------------ registro pasivo del AAC
+  function registrarToque(c, carpeta, fila, col, cols, origen) {
+    poner("deletrea_aac_toque", {
+      id: L.uuid(), momento: new Date().toISOString(), fecha: hoy(), quien: AJ.quien, dispositivo: AJ.dispositivo,
+      celda: c.id, carpeta: carpeta, texto: c.texto, fila_celda: fila, col_celda: col, celdas_por_fila: cols,
+      origen: origen, voz_modo: origen === "teclado" ? AJ.voz_letra : null, app_version: APP_VERSION
+    });
+  }
+
+  // ------------------------------------------------------------ tablero
+  // pila de tableros abiertos: [portada, carpeta, subcarpeta...]
+  var pila = [RAIZ], pagina = 0, mensajePiezas = [];
+  function img(id) { var c = celdaPorId(id); return c && c.img ? c.img : "pictos/" + id + ".png"; }
+  function oscuro(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return false;
+    var n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    return (0.299 * r + 0.587 * g + 0.114 * b) < 140;
+  }
+  function crearCelda(c) {
+    var b = document.createElement("button");
+    b.className = "celda" + (c.carpeta ? " carpeta" : "") + (c.teclado ? " abc" : "");
+    if (c.teclado) { b.innerHTML = '<span class="grande">ABC</span><span class="txt">deletrear</span>'; return b; }
+    // SUS colores de Cboard, tal cual: tambien son parte de lo que reconoce
+    if (c.color) { b.style.background = c.color; if (oscuro(c.color)) b.style.color = "#fff"; }
+    if (c.img) { var i = document.createElement("img"); i.src = c.img; i.alt = ""; i.onerror = function () { i.remove(); }; b.appendChild(i); }
+    var t = document.createElement("span"); t.className = "txt" + (c.img ? "" : " sola"); t.textContent = c.texto;
+    b.appendChild(t);
+    return b;
+  }
+  function pintarTablero() {
+    var g = $("grilla"), tb = TABLEROS[pila[pila.length - 1]], cel = esCelular();
+    var celdas = tb.celdas, cols = tb.columnas, filas = tb.filas;
+    if (cel) {
+      // en el celular: el MISMO orden, sin huecos, en paginas de 4 x 3 (es otro
+      // mapa motor; sus datos van aparte por `dispositivo`)
+      celdas = celdas.filter(Boolean); cols = 4; filas = 3;
+    } else if (!tb.fijo) {
+      filas = Math.min(4, filas);          // tableros viejos sin grilla: hasta 4 filas por pagina
+    }
+    $("barraCarpeta").style.display = pila.length > 1 ? "flex" : "none";
+    $("tituloCarpeta").textContent = tb.nombre;
+    $("avisoProvisional").textContent = "";
+    var porPag = cols * filas, npag = Math.max(1, Math.ceil(celdas.length / porPag));
+    if (pagina >= npag) pagina = 0;
+    var vis = celdas.slice(pagina * porPag, (pagina + 1) * porPag);
+    g.style.setProperty("--cols", cols); g.style.setProperty("--filas", filas);
+    g.replaceChildren();
+    vis.forEach(function (c, i) {
+      var fila = Math.floor(i / cols), col = i % cols;
+      if (!c) { var v = document.createElement("div"); v.className = "celda vacia"; g.appendChild(v); return; }
+      var b = crearCelda(c);
+      b.addEventListener("click", function () { tocarCelda(c, b, fila, col, cols); });
+      g.appendChild(b);
+    });
+    for (var k = vis.length; k < porPag; k++) { var v = document.createElement("div"); v.className = "celda vacia"; g.appendChild(v); }
+    $("paginas").classList.toggle("on", npag > 1);
+    $("pagTxt").textContent = (pagina + 1) + " / " + npag;
+    pintarMensaje();
+  }
+  function nombreActual() { return pila.length > 1 ? TABLEROS[pila[pila.length - 1]].nombre : null; }
+  function tocarCelda(c, b, fila, col, cols) {
+    if (c.teclado) { registrarToque(c, nombreActual(), fila, col, cols, "tablero"); abrirTeclado(); return; }
+    if (c.carpeta) {
+      registrarToque(c, nombreActual(), fila, col, cols, "tablero");
+      decir(c.voz || c.texto);
+      var ya = pila.indexOf(c.carpeta);          // "inicio" dentro de Lugares vuelve a la portada
+      if (ya >= 0) pila = pila.slice(0, ya + 1); else pila.push(c.carpeta);
+      pagina = 0; pintarTablero(); return;
+    }
+    // un toque SIEMPRE cumple: se dice y va a la barra (no se fuerza componer)
+    decir(c.voz || c.texto);
+    registrarToque(c, nombreActual(), fila, col, cols, "tablero");
+    mensajePiezas.push({ id: c.id, texto: c.voz || c.texto });
+    if (mensajePiezas.length > 3) mensajePiezas.shift();
+    pintarMensaje();
+    b.classList.add("dicha"); setTimeout(function () { b.classList.remove("dicha"); }, 600);
+  }
+  function pintarMensaje() {
+    var m = $("mensaje"); m.replaceChildren();
+    if (!mensajePiezas.length) { var s = document.createElement("span"); s.className = "vacio"; s.textContent = " "; m.appendChild(s); return; }
+    mensajePiezas.forEach(function (p) {
+      var d = document.createElement("span"); d.className = "pieza";
+      if (p.id) { var i = document.createElement("img"); i.src = img(p.id); i.onerror = function () { i.remove(); }; d.appendChild(i); }
+      d.appendChild(document.createTextNode(p.texto)); m.appendChild(d);
+    });
+  }
+  $("mensaje").addEventListener("click", function () { decir(mensajePiezas.map(function (p) { return p.texto; }).join(" ")); });
+  $("bQuitar").addEventListener("click", function () { mensajePiezas.pop(); pintarMensaje(); });
+  $("bVolver").addEventListener("click", function () { if (pila.length > 1) pila.pop(); pagina = 0; pintarTablero(); });
+  $("pagAnt").addEventListener("click", function () { pagina = Math.max(0, pagina - 1); pintarTablero(); });
+  $("pagSig").addEventListener("click", function () { pagina += 1; pintarTablero(); });
+  $("bAbc").addEventListener("click", function () { abrirTeclado(); });
+
+  // esquina: mantener apretado 1,2 s abre el menu del adulto (como el candado de Cboard)
+  (function () {
+    var t = null, e = $("esquina");
+    var ini = function (ev) { ev.preventDefault(); t = setTimeout(function () { $("menuAdulto").classList.add("on"); }, 1200); };
+    var fin = function () { clearTimeout(t); };
+    e.addEventListener("pointerdown", ini); e.addEventListener("pointerup", fin); e.addEventListener("pointerleave", fin);
+    e.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+  })();
+  $("maCerrar").addEventListener("click", function () { $("menuAdulto").classList.remove("on"); });
+  $("maMomento").addEventListener("click", function () { $("menuAdulto").classList.remove("on"); abrirM1(); });
+  $("maJuego").addEventListener("click", function () { $("menuAdulto").classList.remove("on"); abrirJ1(); });
+  $("maAjustes").addEventListener("click", function () { $("menuAdulto").classList.remove("on"); abrirAjustes(); });
+
+  // ------------------------------------------------------------ teclados
+  var teclados = [];
+  function crearTeclado(cont, alTocar) {
+    var teclas = {};
+    L.FILAS.forEach(function (fila, r) {
+      var f = document.createElement("div"); f.className = "fila";
+      fila.forEach(function (letra, c) {
+        var b = document.createElement("button"); b.className = "tecla"; b.type = "button";
+        if (letra === "BORRAR") { b.className += " util"; b.textContent = "BORRAR"; }
+        else if (letra === "ESPACIO") { b.className += " util doble"; b.textContent = "ESPACIO"; }
+        else b.textContent = letra;
+        b.addEventListener("click", function () { alTocar(letra, b, r, c); });
+        teclas[letra] = b; f.appendChild(b);
+      });
+      cont.appendChild(f);
+    });
+    var t = { cont: cont, teclas: teclas,
+      encender: function (lista) { Object.keys(teclas).forEach(function (k) { teclas[k].classList.toggle("off", !!lista && lista.indexOf(k) < 0); }); },
+      destellar: function (letra, ms) { var b = teclas[letra]; if (!b) return; b.classList.add("destello"); setTimeout(function () { b.classList.remove("destello"); }, ms || 220); },
+      mostrar: function (letra) { var b = teclas[letra]; b.classList.remove("muestra"); void b.offsetWidth; b.classList.add("muestra"); setTimeout(function () { b.classList.remove("muestra"); }, 1600); }
+    };
+    teclados.push(t); return t;
+  }
+  function ajustarTeclados() {
+    teclados.forEach(function (t) {
+      var k = t.cont; if (!k.offsetParent) return;
+      k.style.setProperty("--alto", AJ.alto);
+      var cs = getComputedStyle(k);
+      var w = k.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var h = k.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      var lado = Math.max(10, Math.min((w - 54) / 10, (h - 16) / 3));
+      k.style.setProperty("--letra", Math.round(lado * 0.62) + "px");
+      k.style.setProperty("--util", Math.max(10, Math.round(lado * 0.24)) + "px");
+    });
+  }
+  window.addEventListener("resize", function () { ajustarTeclados(); if ($("vTablero").classList.contains("activa")) pintarTablero(); });
+  var AVISO_CEL = "En el celular las teclas son chicas: puede necesitar más contacto.";
+
+  // ------------------------------------------------------------ teclado libre (ABC del tablero)
+  var escritoLibre = "";
+  var tLibre = crearTeclado($("tecladoLibre"), function (letra, b, r, c) {
+    if (letra === "BORRAR") escritoLibre = escritoLibre.slice(0, -1);
+    else {
+      escritoLibre += letra === "ESPACIO" ? " " : letra;
+      if (letra !== "ESPACIO" && AJ.voz_letra !== "nada") decir(L.decirLetra(letra, AJ.voz_letra));
+      tLibre.destellar(letra);
+    }
+    registrarToque({ id: letra, texto: letra }, null, r, c, 10, "teclado");
+    $("tEscrito").textContent = escritoLibre || " ";
+  });
+  function abrirTeclado() { escritoLibre = ""; $("tEscrito").textContent = " "; $("tAvisoCel").textContent = esCelular() ? AVISO_CEL : ""; ir("teclado"); }
+  $("tCerrar").addEventListener("click", function () { ir("tablero"); });
+  $("tEscuchar").addEventListener("click", function () { decir(escritoLibre); });
+  $("tBorrarTodo").addEventListener("click", function () { escritoLibre = ""; $("tEscrito").textContent = " "; });
+  $("tListo").addEventListener("click", function () {
+    var s = escritoLibre.trim();
+    if (s) { mensajePiezas.push({ id: null, texto: s.toLowerCase() }); if (mensajePiezas.length > 3) mensajePiezas.shift(); decir(s); }
+    ir("tablero");
+  });
+
+  // ------------------------------------------------------------ chips
+  function chips(cont, opciones, valor, alCambiar) {
+    cont.replaceChildren();
+    opciones.forEach(function (o) {
+      var b = document.createElement("button"); b.className = "chip" + (o[0] === valor ? " on" : ""); b.type = "button";
+      b.innerHTML = o[1];
+      b.addEventListener("click", function () {
+        cont.querySelectorAll(".chip").forEach(function (x) { x.classList.remove("on"); });
+        b.classList.add("on"); alCambiar(o[0]);
+      });
+      cont.appendChild(b);
+    });
+  }
+  var NIVELES = [[1, "1 · elegir"], [2, "2 · 1.ª letra"], [3, "3 · dos letras"], [4, "4 · palabra"]];
+  var AYUDAS = [["ninguna", "Nadie ayudó"], ["espera", "Lo retuve"], ["pista_dir", "Pista de dirección"],
+                ["senalo", "Señalé"], ["toco_adulto", "Lo toqué"]];
+  var MANOS = [["derecha", "Derecha"], ["izquierda", "Izquierda"], ["las_dos", "Las dos"]];
+  // caritas: lo bueno a la IZQUIERDA, como SelectorCaritas / ESCALA_FAT de la tablet
+  var CANSANCIO = [[1, "😀"], [2, "🙂"], [3, "😐"], [4, "😩"], [5, "😫"]];
+
+  // ------------------------------------------------------------ momento: preparar
+  var M = null, timers = [];
+  function cancelarTimers() { timers.forEach(clearTimeout); timers = []; }
+  var m1 = { tipo: null, sel: [], nivel: null };
+  function abrirM1() {
+    if (!AJ.quien) { toast("Primero: quién usa el equipo (Ajustes)."); abrirAjustes(); return; }
+    m1 = { tipo: null, sel: [], nivel: AJ.nivel };
+    chips($("m1Tipos"), MOMENTOS.map(function (m) { return [m.id, m.texto]; }), null, function (v) { m1.tipo = v; m1.sel = []; pintarFavs(); });
+    chips($("m1Nivel"), NIVELES, m1.nivel, function (v) { m1.nivel = v; validarM1(); });
+    var s = L.sugerirNivel(LS.get("casa-momentos", []), AJ.nivel);
+    $("m1Sug").textContent = "(actual " + AJ.nivel + (s.sugerencia !== "seguir" ? " · la app sugiere " + s.sugerencia : "") + ")";
+    $("m1Favs").replaceChildren(); $("m1Pista").textContent = ""; validarM1(); ir("m1");
+  }
+  function pintarFavs() {
+    var cont = $("m1Favs"); cont.replaceChildren();
+    var favs = favoritosDe(m1.tipo);
+    favs.forEach(function (c) {
+      var b = document.createElement("button"); b.className = "fav"; b.type = "button";
+      b.innerHTML = (c.img ? '<img src="' + c.img + '" alt="">' : "") + "<div>" + c.texto + "</div>";
+      b.addEventListener("click", function () {
+        var i = m1.sel.indexOf(c.id);
+        if (i >= 0) m1.sel.splice(i, 1); else { if (m1.sel.length === 2) m1.sel.shift(); m1.sel.push(c.id); }
+        cont.querySelectorAll(".fav").forEach(function (x, k) { x.classList.toggle("on", m1.sel.indexOf(favs[k].id) >= 0); });
+        validarM1();
+      });
+      cont.appendChild(b);
+    });
+    validarM1();
+  }
+  function validarM1() {
+    $("m1Pista").textContent = m1.tipo ? "(" + m1.sel.length + " de 2)" : "";
+    $("m1Empezar").disabled = !(m1.tipo && m1.sel.length === 2 && m1.nivel);
+  }
+  $("m1Empezar").addEventListener("click", function () {
+    var a = m1.sel[0], b = m1.sel[1];
+    var lados = LS.get("casa-lados", {});
+    var izq = L.aIzquierda(lados, a, b);         // mitad y mitad por pareja
+    LS.set("casa-lados", lados);
+    M = { id: L.uuid(), fecha: hoy(), hora: hora(), quien: AJ.quien, dispositivo: AJ.dispositivo, ubicacion: AJ.ubicacion,
+          tipo_momento: m1.tipo, nivel: m1.nivel, opcion_a: a, opcion_b: b, pos_a: izq ? "izq" : "der",
+          pareja: L.clavePareja(a, b), eligio: null, lado_elegido: null, ms_a_toque: null, toque_rapido: false,
+          toques_opciones: 0, toques_en_espera: 0, deshechos: 0, letra_objetivo: null, zona_x: null, zona_fila: null,
+          secuencia: null, primer_ok: null, letras_ok: null, toques_letras: null, pista_dir: 0,
+          ayuda: null, mano: null, cansancio: null, cumplido: null, que_queria: null, nota: null,
+          voz_modo: AJ.voz_letra, espera_ms: AJ.espera_ms, app_version: APP_VERSION };
+    abrirM2();
+  });
+
+  // ------------------------------------------------------------ momento: elegir (Alonso)
+  var m2t0 = 0, m2Encendido = false;
+  function abrirM2() {
+    var izq = M.pos_a === "izq";
+    var pon = function (el, id, lado) {
+      var c = celdaPorId(id); el.className = "opcion " + lado; el.dataset.id = id;
+      el.querySelector("img").src = img(id); el.querySelector(".txt").textContent = c ? c.texto : id;
+    };
+    pon($("m2A"), izq ? M.opcion_a : M.opcion_b, "izq");
+    pon($("m2B"), izq ? M.opcion_b : M.opcion_a, "der");
+    $("m2Otra").classList.remove("elegida");
+    ir("m2");
+    m2Encendido = false; $("m2Esc").classList.add("espera"); $("m2Indic").textContent = "espera… piensa";
+    cancelarTimers();
+    timers.push(setTimeout(function () {
+      $("m2Esc").classList.remove("espera"); $("m2Indic").textContent = ""; m2Encendido = true; m2t0 = ahora();
+    }, AJ.espera_ms));
+  }
+  function elegir(cual, el) {
+    M.toques_opciones += 1;
+    if (!m2Encendido) { M.toques_en_espera += 1; return; }
+    if (M.eligio) return;                        // ya eligio: solo se cuenta el toque
+    var ms = Math.round(ahora() - m2t0);
+    M.ms_a_toque = ms; M.toque_rapido = ms < L.TOQUE_RAPIDO_MS;
+    if (cual === "otra") { M.eligio = "otra"; M.lado_elegido = "centro"; }
+    else {
+      var id = el.dataset.id; M.eligio = id === M.opcion_a ? "a" : "b";
+      M.lado_elegido = el.classList.contains("izq") ? "izq" : "der";
+    }
+    el.classList.add("elegida");
+    var c = cual === "otra" ? null : celdaPorId(el.dataset.id);
+    decir(c ? c.texto : "otra cosa");
+    timers.push(setTimeout(siguienteTrasElegir, 1600));
+  }
+  $("m2A").addEventListener("click", function () { elegir("op", $("m2A")); });
+  $("m2B").addEventListener("click", function () { elegir("op", $("m2B")); });
+  $("m2Otra").addEventListener("click", function () { elegir("otra", $("m2Otra")); });
+  $("m2Deshacer").addEventListener("click", function () {
+    if (!M || !M.eligio) return;
+    cancelarTimers(); M.eligio = null; M.lado_elegido = null; M.ms_a_toque = null; M.toque_rapido = false; M.deshechos += 1;
+    ["m2A", "m2B", "m2Otra"].forEach(function (k) { $(k).classList.remove("elegida"); });
+    m2t0 = ahora(); toast("Deshecho: puede volver a elegir.");
+  });
+  $("m2NoResp").addEventListener("click", function () { cancelarTimers(); M.eligio = "ninguna"; abrirCierre(); });
+  function siguienteTrasElegir() {
+    if (M.eligio === "otra") { abrirM3(null); return; }                     // 1.a letra libre de su idea
+    if (M.nivel >= 2) { abrirM3(M.eligio === "a" ? M.opcion_a : M.opcion_b); return; }
+    abrirCierre();
+  }
+
+  // ------------------------------------------------------------ momento: letras
+  var m3 = null;
+  var tM3 = crearTeclado($("tecladoM3"), function (letra) { tocarM3(letra); });
+  function abrirM3(idElegido) {
+    var c = idElegido ? celdaPorId(idElegido) : null;
+    var obj = c ? L.objetivo(c.texto, M.nivel) : "";
+    m3 = { libre: !c, obj: obj, pos: 0, toques: [], t0: 0, encendido: false, primeros: [], escrito: "", texto: c ? c.texto : "" };
+    if (obj) {
+      var z = L.zonaTecla(obj[0]);
+      M.letra_objetivo = obj; M.zona_x = z.x; M.zona_fila = z.fila;
+    }
+    $("m3Mini").innerHTML = c ? '<img src="' + img(c.id) + '" alt="">' + c.texto : "otra cosa";
+    $("m3Pista").textContent = m3.libre ? "La 1.ª letra de su idea (libre)." :
+      (M.nivel === 2 ? "Piensa en la primera letra… (no decirla)" : M.nivel === 3 ? "Las dos primeras letras… (no decirlas)" : "La palabra… (no decirla)");
+    $("m3Fin").textContent = m3.libre ? "Listo / saltar" : "Terminar (no lo logró)";
+    $("m3AvisoCel").textContent = esCelular() ? AVISO_CEL : "";
+    $("m3Escrito").textContent = " ";
+    ir("m3");
+    $("tecladoM3").classList.add("espera");
+    timers.push(setTimeout(function () { $("tecladoM3").classList.remove("espera"); m3.encendido = true; m3.t0 = ahora(); }, AJ.espera_ms));
+  }
+  function tocarM3(letra) {
+    if (!m3.encendido) { M.toques_en_espera += 1; return; }
+    if (letra === "BORRAR" || letra === "ESPACIO") return;
+    var ms = ahora() - m3.t0;
+    if (m3.libre) {
+      m3.toques.push({ letra: letra, clase: "ok", ms: ms }); m3.escrito += letra; $("m3Escrito").textContent = m3.escrito;
+      if (!M.letra_objetivo) { M.letra_objetivo = letra; var z = L.zonaTecla(letra); M.zona_x = z.x; M.zona_fila = z.fila; }
+      if (AJ.voz_letra !== "nada") decir(L.decirLetra(letra, AJ.voz_letra));
+      return;
+    }
+    var esperada = m3.obj[m3.pos];
+    var bien = letra === esperada;
+    m3.toques.push({ letra: letra, clase: bien ? "ok" : "dentro", ms: ms, pos: m3.pos });
+    if (m3.primeros[m3.pos] === undefined) m3.primeros[m3.pos] = bien;
+    if (!bien) return;                       // sin rojo ni castigo: solo se anota
+    tM3.destellar(letra);
+    m3.escrito += letra; m3.pos += 1; $("m3Escrito").textContent = m3.escrito;
+    if (m3.pos >= m3.obj.length) {
+      decir(m3.texto);
+      timers.push(setTimeout(function () { cerrarM3(); }, 1400));
+    }
+  }
+  function cerrarM3() {
+    M.secuencia = L.fmtSecuencia(m3.toques);
+    M.toques_letras = m3.toques.length;
+    if (!m3.libre) {
+      M.primer_ok = m3.primeros[0] === true;
+      M.letras_ok = m3.primeros.filter(function (x) { return x === true; }).length;
+    }
+    abrirCierre();
+  }
+  $("m3PistaDir").addEventListener("click", function () { if (M) { M.pista_dir += 1; toast("Anotado: pista de dirección (" + M.pista_dir + ")."); } });
+  $("m3Deshacer").addEventListener("click", function () {
+    var t = m3 && m3.toques.pop(); if (!t) return;
+    M.deshechos += 1;
+    if (t.clase === "ok") { m3.escrito = m3.escrito.slice(0, -1); if (!m3.libre) m3.pos -= 1; $("m3Escrito").textContent = m3.escrito || " "; }
+    toast("Deshecho el último toque.");
+  });
+  $("m3Fin").addEventListener("click", function () { cancelarTimers(); cerrarM3(); });
+
+  // ------------------------------------------------------------ cierre (10 s)
+  var ci = {};
+  function abrirCierre(juego) {
+    ci = { juego: !!juego };
+    var r = [];
+    if (juego) r.push(juego.resumen);
+    else {
+      var txt = function (id) { var c = celdaPorId(id); return c ? c.texto : id; };
+      r.push(txt(M.opcion_a) + " / " + txt(M.opcion_b) + " (nivel " + M.nivel + ")");
+      r.push(M.eligio === "a" || M.eligio === "b" ? "Eligió " + txt(M.eligio === "a" ? M.opcion_a : M.opcion_b) + " (" + M.lado_elegido + ")" :
+             M.eligio === "otra" ? "Eligió otra cosa" : "No respondió");
+      if (M.toque_rapido) r.push("toque rápido (" + M.ms_a_toque + " ms)");
+      if (M.letra_objetivo) r.push("letras: " + (M.secuencia || "-") + (M.primer_ok === true ? " · 1.ª al primer toque" : ""));
+      if (M.pista_dir) r.push("pista de dirección ×" + M.pista_dir);
+    }
+    $("ciResumen").textContent = r.join(" · ");
+    chips($("ciAyuda"), AYUDAS, null, function (v) { ci.ayuda = v; validarCierre(); });
+    chips($("ciMano"), MANOS, null, function (v) { ci.mano = v; validarCierre(); });
+    chips($("ciCansancio"), CANSANCIO, null, function (v) { ci.cansancio = v; validarCierre(); });
+    chips($("ciCumplido"), [["si", "Sí"], ["no", "No"], ["no_aplica", "No aplica"]], null, function (v) { ci.cumplido = v; validarCierre(); });
+    $("ciCumplidoBloque").style.display = juego ? "none" : "";
+    $("ciQueBloque").style.display = (!juego && M.eligio === "otra") ? "" : "none";
+    $("ciQue").value = ""; $("ciNota").value = "";
+    $("ciTitulo").textContent = juego ? "Anotar el juego" : "Anotar (10 segundos)";
+    validarCierre(); ir("cierre");
+  }
+  function validarCierre() { $("ciGuardar").disabled = !(ci.ayuda && ci.mano && ci.cansancio && (ci.juego || ci.cumplido)); }
+  $("ciGuardar").addEventListener("click", function () {
+    var nota = $("ciNota").value.trim() || null;
+    if (ci.juego) {
+      J.filas.forEach(function (f) { f.ayuda = ci.ayuda; f.mano = ci.mano; f.cansancio = ci.cansancio; f.nota = nota; poner("deletrea_momento", f); });
+      guardarHistoria(J.filas); toast("Juego guardado (" + J.filas.length + " intentos).");
+    } else {
+      M.ayuda = ci.ayuda; M.mano = ci.mano; M.cansancio = ci.cansancio; M.cumplido = ci.cumplido;
+      M.que_queria = $("ciQue").value.trim() || null; M.nota = nota;
+      poner("deletrea_momento", M); guardarHistoria([M]); toast("Momento guardado.");
+    }
+    ir("tablero");
+  });
+  $("ciDescartar").addEventListener("click", function () { toast("No se guardó."); ir("tablero"); });
+  function guardarHistoria(filas) {
+    var h = LS.get("casa-momentos", []).concat(filas.map(function (f) {
+      return { fecha: f.fecha, tipo_momento: f.tipo_momento, nivel: f.nivel, dispositivo: f.dispositivo, ayuda: f.ayuda,
+               eligio: f.eligio, lado_elegido: f.lado_elegido, opcion_a: f.opcion_a, opcion_b: f.opcion_b, pos_a: f.pos_a,
+               primer_ok: f.primer_ok, zona_x: f.zona_x, cansancio: f.cansancio };
+    }));
+    LS.set("casa-momentos", h.slice(-600));
+  }
+
+  // ------------------------------------------------------------ juego de letra
+  var j1 = { letra: "R", paso: 1, voz: "nombre", n: 10 };
+  var PASOS = [[1, "1 · lejana"], [2, "2 · sus confusiones"], [3, "3 · posición difícil"]];
+  var PASO_TXT = {
+    1: "La otra tecla queda lejos, a la derecha y sin ventaja de posición: para que salga bien.",
+    2: "Contra las letras con que la confunde en el sondeo (R: S, M, N · U: L, G).",
+    3: "La correcta queda en su posición difícil (a la derecha o más al borde). Retenerlo justo ahí."
+  };
+  function abrirJ1() {
+    if (!AJ.quien) { toast("Primero: quién usa el equipo (Ajustes)."); abrirAjustes(); return; }
+    var letras = Object.keys(L.CONFUSIONES);
+    chips($("j1Letra"), letras.map(function (l) { return [l, l]; }), j1.letra, function (v) { j1.letra = v; });
+    chips($("j1Paso"), PASOS, j1.paso, function (v) { j1.paso = v; $("j1PasoTxt").textContent = PASO_TXT[v]; });
+    $("j1PasoTxt").textContent = PASO_TXT[j1.paso];
+    chips($("j1Voz"), [["nombre", "nombre (“erre”)"], ["sonido", "sonido (“rrr”)"]], j1.voz, function (v) { j1.voz = v; });
+    chips($("j1N"), [[6, "6"], [10, "10"], [14, "14"]], j1.n, function (v) { j1.n = v; });
+    ir("j1");
+  }
+  var J = null;
+  var tJ = crearTeclado($("tecladoJ"), function (letra) { tocarJ(letra); });
+  $("j1Empezar").addEventListener("click", function () {
+    J = { i: 0, filas: [], juego: L.uuid(), t0: 0, encendido: false, actual: null, apagados: 0 };
+    ir("j2"); siguienteJ();
+  });
+  function siguienteJ() {
+    cancelarTimers();
+    if (J.i >= j1.n) { finJ(); return; }
+    var d = L.distractoraJuego(j1.letra, j1.paso, J.i);
+    var izq = L.xTecla(j1.letra) < L.xTecla(d);
+    J.actual = { letra: j1.letra, dis: d, izq: izq, toques: 0 };
+    $("j2Prog").textContent = (J.i + 1) + " de " + j1.n;
+    tJ.encender([]); $("tecladoJ").classList.add("espera"); J.encendido = false;
+    $("j2Indic").textContent = "espera… piensa";
+    decir("toca la " + L.decirLetra(j1.letra, j1.voz));
+    timers.push(setTimeout(function () {
+      tJ.encender([j1.letra, d]); $("tecladoJ").classList.remove("espera"); $("j2Indic").textContent = "";
+      J.encendido = true; J.t0 = ahora();
+    }, AJ.espera_ms));
+  }
+  function tocarJ(letra) {
+    var a = J && J.actual; if (!a) return;
+    if (!J.encendido) { J.apagados += 1; return; }
+    if (letra !== a.letra && letra !== a.dis) { J.apagados += 1; return; }
+    J.encendido = false;
+    var ms = Math.round(ahora() - J.t0), bien = letra === a.letra;
+    var ladoElegido = (L.xTecla(letra) < L.xTecla(bien ? a.dis : a.letra)) ? "izq" : "der";
+    J.filas.push({
+      id: L.uuid(), fecha: hoy(), hora: hora(), quien: AJ.quien, dispositivo: AJ.dispositivo, ubicacion: AJ.ubicacion,
+      tipo_momento: "juego_letra", juego_id: J.juego, paso: j1.paso, nivel: null,
+      opcion_a: a.letra, opcion_b: a.dis, pos_a: a.izq ? "izq" : "der", pareja: L.clavePareja(a.letra, a.dis),
+      eligio: bien ? "a" : "b", lado_elegido: ladoElegido, ms_a_toque: ms, toque_rapido: ms < L.TOQUE_RAPIDO_MS,
+      toques_opciones: 1, toques_en_espera: J.apagados, deshechos: 0, letra_objetivo: a.letra,
+      zona_x: L.xTecla(a.letra), zona_fila: L.filaTecla(a.letra), primer_ok: bien, pista_dir: 0,
+      voz_modo: j1.voz, espera_ms: AJ.espera_ms, app_version: APP_VERSION
+    });
+    J.apagados = 0; J.i += 1;
+    if (bien) { tJ.destellar(letra, 500); timers.push(setTimeout(siguienteJ, 900)); }
+    else {
+      // corrección: se muestra la correcta y se vuelve a decir (esto SÍ enseña; el sondeo no)
+      tJ.mostrar(a.letra); decir(L.decirLetra(a.letra, j1.voz));
+      timers.push(setTimeout(siguienteJ, 2000));
+    }
+  }
+  $("j2Repetir").addEventListener("click", function () { if (J && J.actual) decir("toca la " + L.decirLetra(J.actual.letra, j1.voz)); });
+  $("j2Fin").addEventListener("click", function () { finJ(); });
+  function finJ() {
+    cancelarTimers();
+    if (!J.filas.length) { ir("tablero"); return; }
+    var ok = J.filas.filter(function (f) { return f.primer_ok; }).length;
+    var porLado = function (lado) {
+      var s = J.filas.filter(function (f) { return f.pos_a === lado; });
+      return s.length ? s.filter(function (f) { return f.primer_ok; }).length + "/" + s.length : "-";
+    };
+    abrirCierre({ resumen: j1.letra + " · paso " + j1.paso + " · " + ok + " de " + J.filas.length +
+      " · con la " + j1.letra + " a la izquierda " + porLado("izq") + ", a la derecha " + porLado("der") +
+      " · voz por " + j1.voz });
+  }
+
+  // ------------------------------------------------------------ ajustes
+  function abrirAjustes() {
+    chips($("ajQuien"), [["papa", "Papá"], ["mama", "Mamá"], ["faby", "Faby"]], AJ.quien, function (v) { AJ.quien = v; guardarAjustes(); });
+    chips($("ajDisp"), [["ipad", "iPad"], ["tablet", "Tablet (Xiaomi)"], ["celular", "Celular"]], AJ.dispositivo,
+      function (v) { AJ.dispositivo = v; guardarAjustes(); });
+    chips($("ajUbic"), [["centrado", "Centrado frente a él"], ["mano", "Frente a la mano con que toca"]], AJ.ubicacion,
+      function (v) { AJ.ubicacion = v; guardarAjustes(); });
+    chips($("ajNivel"), NIVELES, AJ.nivel, function (v) { cambiarNivel(v); pintarSugerencia(); });
+    chips($("ajVozLetra"), [["nombre", "su nombre (“erre”)"], ["sonido", "su sonido (“rrr”)"], ["nada", "nada"]], AJ.voz_letra,
+      function (v) { AJ.voz_letra = v; guardarAjustes(); });
+    chips($("ajEspera"), [[800, "0,8 s"], [1500, "1,5 s"], [2500, "2,5 s"], [4000, "4 s"]], AJ.espera_ms,
+      function (v) { AJ.espera_ms = v; guardarAjustes(); });
+    chips($("ajAlto"), [[60, "60 %"], [80, "80 %"], [100, "100 %"]], AJ.alto, function (v) { AJ.alto = v; guardarAjustes(); });
+    llenarVoces(); pintarSugerencia(); pintarSb(); pintarCola();
+    $("ajVersion").textContent = "Deletrea Casa " + APP_VERSION + " · equipo detectado: " + DISP_AUTO;
+    ir("ajustes");
+  }
+  function pintarSugerencia() {
+    var s = L.sugerirNivel(LS.get("casa-momentos", []), AJ.nivel);
+    $("ajSug").textContent = "La app sugiere: " + s.sugerencia.toUpperCase() + ". " + s.motivo +
+      " (cuenta solo la tablet o el iPad, sin ayuda o con “Lo retuve”, en los últimos 3 días con momentos).";
+  }
+  function llenarVoces() {
+    var sel = $("ajVoz"), vs = voces(); sel.replaceChildren();
+    if (!vs.length) { var o = document.createElement("option"); o.textContent = "Voz del sistema"; o.value = ""; sel.appendChild(o); return; }
+    vs.forEach(function (v) { var o = document.createElement("option"); o.value = v.name; o.textContent = v.name + " (" + v.lang + ")"; if (v.name === AJ.voz) o.selected = true; sel.appendChild(o); });
+  }
+  if (sintesis && "onvoiceschanged" in sintesis) sintesis.onvoiceschanged = function () { if ($("vAjustes").classList.contains("activa")) llenarVoces(); };
+  $("ajVoz").addEventListener("change", function () { AJ.voz = $("ajVoz").value; guardarAjustes(); decir("hola Alonso"); });
+  function pintarSb() {
+    $("ajSbFuera").style.display = AUTH ? "none" : ""; $("ajSbDentro").style.display = AUTH ? "" : "none";
+    if (AUTH) $("ajSbQuien").textContent = "Conectado como " + (AUTH.email || "?") + ".";
+  }
+  function pintarCola() {
+    var n = cola.items.length, f = LS.get("casa-fallidos", []).length;
+    var e = $("ajCola"); if (!e) return;
+    e.textContent = (n ? n + " registro(s) esperando para subir." : "Todo subido.") + (f ? " " + f + " apartado(s) por error." : "") +
+      (AUTH ? "" : " Sin conexión a Supabase: todo queda guardado en este equipo.");
+  }
+  $("ajEntrar").addEventListener("click", function () {
+    var c = $("ajCorreo").value.trim(), k = $("ajClave").value;
+    if (!c || !k) { toast("Falta el correo o la contraseña."); return; }
+    pedirToken("password", { email: c, password: k }).then(function () {
+      AUTH.email = c; LS.set("casa-auth", AUTH); $("ajClave").value = ""; pintarSb(); toast("Conectado."); traerAjustesCompartidos(); subir();
+    }).catch(function (e) { toast("No se pudo conectar: " + e.message); });
+  });
+  $("ajSalir").addEventListener("click", function () { AUTH = null; LS.set("casa-auth", null); pintarSb(); pintarCola(); });
+  $("ajSubir").addEventListener("click", function () { subir().then(function (n) { toast(n + " subido(s)."); }); });
+
+  // ------------------------------------------------------------ arranque
+  pintarTablero();
+  traerAjustesCompartidos();
+  subir();
+  window.__casa = { L: L, AJ: AJ, cola: cola, ir: ir };   // para las pruebas en el navegador
+})();
+</script>
+<script>
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+</script>
+</body>
+</html>
