@@ -1,0 +1,60 @@
+/* Terma en el Echo Show 5: oscuro, táctil, lienzo fijo de 960×480 que echo.js escala. */
+@font-face { font-family: Inter; font-weight: 400; src: url(fuentes/Inter-400.ttf); }
+@font-face { font-family: Inter; font-weight: 600; src: url(fuentes/Inter-600.ttf); }
+@font-face { font-family: Inter; font-weight: 700; src: url(fuentes/Inter-700.ttf); }
+
+:root {
+  --plano: #14110F; --superficie: #221D19; --suave: #2F2823;
+  --tinta: #F1ECE6; --tinta2: #B9AFA5; --tenue: #82786F;
+  --terma: #F2692B; --terma-fondo: #3A2316; --verde: #4FBF7A; --rojo: #F05A4A;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--plano); }
+body { font-family: Inter, sans-serif; color: var(--tinta); font-size: 18px; line-height: 1.25;
+       -webkit-user-select: none; user-select: none; }
+[hidden] { display: none !important; }
+.tenue { color: var(--tenue); }
+.num { font-variant-numeric: tabular-nums; }
+button { font-family: inherit; color: inherit; border: 0; }
+
+#lienzo { position: absolute; left: 0; top: 0; width: 960px; height: 480px; transform-origin: 0 0; }
+#tablero { display: flex; height: 100%; padding: 18px 20px; gap: 18px; }
+
+#izq { width: 560px; display: flex; flex-direction: column; }
+#cab { display: flex; align-items: center; height: 34px; }
+#estado { flex: 1; font-size: 21px; color: var(--tinta2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#estado b { color: var(--terma); }
+.punto { font-size: 20px; color: var(--tenue); }
+.punto.bien { color: var(--verde); } .punto.mal { color: var(--rojo); }
+#reloj { font-size: 112px; font-weight: 700; color: var(--terma); text-align: center; line-height: 1; margin: 12px 0 6px; }
+#apagada { font-size: 64px; font-weight: 700; color: var(--tenue); text-align: center; line-height: 1; margin: 30px 0 22px; }
+.barra { height: 12px; background: var(--suave); border-radius: 6px; overflow: hidden; margin: 6px 0; }
+#barra { height: 100%; width: 0; background: var(--terma); border-radius: 6px; transition: width 0.9s linear; }
+#detalle { text-align: center; font-size: 17px; min-height: 24px; margin-bottom: auto; }
+.botones { display: flex; gap: 12px; margin: 10px 0; }
+.min { flex: 1; height: 78px; border-radius: 16px; background: var(--terma-fondo); color: var(--terma);
+       font-size: 28px; font-weight: 700; }
+#apagar { height: 60px; border-radius: 14px; background: var(--suave); color: var(--tenue); font-size: 22px; font-weight: 600; }
+#apagar.activo { background: var(--rojo); color: #fff; }
+.min:active, #apagar:active { filter: brightness(1.3); }
+
+#der { flex: 1; background: var(--superficie); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; }
+.titulo { font-size: 21px; font-weight: 700; margin-bottom: 8px; }
+#usos { flex: 1; overflow: hidden; }
+.uso { padding: 8px 0; border-top: 1px solid var(--suave); }
+.uso:first-child { border-top: 0; }
+.uso .l1 { font-size: 18px; }
+.uso .l1 b { color: var(--tinta2); font-weight: 600; display: inline-block; min-width: 54px; }
+.uso .l2 { font-size: 14px; color: var(--tenue); }
+#mes { font-size: 15px; border-top: 1px solid var(--suave); padding-top: 8px; }
+
+#entrar { height: 100%; display: flex; align-items: center; justify-content: center; }
+#form-entrar { width: 560px; display: flex; flex-direction: column; gap: 12px; background: var(--superficie);
+               border-radius: 20px; padding: 26px 30px; }
+#form-entrar input { font: inherit; font-size: 22px; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--suave);
+                     background: var(--plano); color: var(--tinta); -webkit-user-select: text; user-select: text; }
+#boton-entrar { height: 60px; border-radius: 14px; background: var(--terma); color: #fff; font-size: 22px; font-weight: 700; }
+#error-entrar { color: var(--rojo); min-height: 22px; font-size: 16px; }
+
+#aviso { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); background: #000d; color: #fff;
+         padding: 12px 26px; border-radius: 30px; font-size: 18px; white-space: nowrap; }

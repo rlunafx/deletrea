@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Terma</title>
+<link rel="stylesheet" href="echo.css">
+</head>
+<body>
+<!-- Lienzo de 960×480 (Echo Show 5); echo.js lo escala al tamaño real de la pantalla. -->
+<div id="lienzo">
+  <main id="tablero" hidden>
+    <section id="izq">
+      <div id="cab">
+        <div id="estado">—</div>
+        <div id="central" class="punto">●</div>
+      </div>
+      <div id="reloj" class="num" hidden></div>
+      <div id="apagada" hidden>Apagada</div>
+      <div class="barra" id="barra-caja" hidden><div id="barra"></div></div>
+      <div id="detalle" class="tenue"></div>
+      <div class="botones">
+        <button class="min" data-min="30">30 min</button>
+        <button class="min" data-min="45">45 min</button>
+        <button class="min" data-min="60">60 min</button>
+      </div>
+      <button id="apagar">Apagar ya</button>
+    </section>
+    <section id="der">
+      <div class="titulo">Últimos usos</div>
+      <div id="usos"></div>
+      <div id="mes" class="tenue"></div>
+    </section>
+  </main>
+
+  <main id="entrar" hidden>
+    <form id="form-entrar">
+      <div class="titulo">Terma · entrar con tu cuenta</div>
+      <input id="correo" type="email" value="rolando.luna@gmail.com" autocomplete="username" placeholder="correo">
+      <input id="clave" type="password" autocomplete="current-password" placeholder="contraseña">
+      <button id="boton-entrar" type="submit">Entrar</button>
+      <div id="error-entrar"></div>
+    </form>
+  </main>
+
+  <div id="aviso" hidden></div>
+</div>
+<script src="echo.js"></script>
+</body>
+</html>
