@@ -291,6 +291,10 @@
     <h3>Voz</h3><div class="fila-ajuste"><select id="ajVoz"></select></div>
     <h3>Al tocar una letra, la voz dice…</h3><div class="chips" id="ajVozLetra"></div>
     <h3>"Espera… piensa" antes de encender</h3><div class="chips" id="ajEspera"></div>
+    <h3>Teclado ABC: teclas encendidas</h3><div class="chips" id="ajTeclas"></div>
+    <div class="fila-ajuste" id="ajPalabrasFila"><input type="text" id="ajPalabras" placeholder="sus palabras, separadas por comas (SI, NO)">
+      <span class="nota" id="ajLetras"></span></div>
+    <h3>Ancho del teclado</h3><div class="chips" id="ajAncho"></div>
     <h3>Alto del teclado</h3><div class="chips" id="ajAlto"></div>
     <h3>Supabase</h3>
     <div id="ajSbFuera">
@@ -324,7 +328,7 @@
 (function () {
   "use strict";
   var L = window.Logica;
-  var APP_VERSION = "casa-0.1 (10/10/2026)";
+  var APP_VERSION = "casa-0.2 (15/12/2026)";
   var SB_URL = "https://havgxsolurjqcfzillux.supabase.co";
   var SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhhdmd4c29sdXJqcWNmemlsbHV4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5MTE0ODksImV4cCI6MjEwMjQ4NzQ4OX0.t-CNgb756yx-d3Xo2FSlf2xDx6oTygYkq0FtLyvO-Fk";
 
@@ -342,7 +346,10 @@
   // ------------------------------------------------------------ ajustes
   var DISP_AUTO = L.detectarDispositivo(navigator.userAgent, screen.width, screen.height, navigator.maxTouchPoints || 0);
   var AJ = Object.assign({ quien: null, dispositivo: DISP_AUTO, ubicacion: null, nivel: 1, nivel_en: null,
-                           voz: "", voz_letra: "nombre", espera_ms: 1500, alto: 100 }, LS.get("casa-ajustes", {}));
+                           voz: "", voz_letra: "nombre", espera_ms: 1500,
+                           // 15/12: el teclado, igual al de Deletrea Sesión (ancho 95 %, alto 90 %, mismas opciones)
+                           ancho: 95, alto: 90, libre_teclas: "todas", palabras: "SI, NO" }, LS.get("casa-ajustes", {}));
+  if (AJ.quien === "faby") AJ.quien = "mama";   // 15/12: Faby es mamá
   function guardarAjustes() { LS.set("casa-ajustes", AJ); }
   var esCelular = function () { return AJ.dispositivo === "celular"; };
 
@@ -393,6 +400,17 @@
     });
   }
   var cola = new L.Cola(LS.get("casa-cola", []), function (items) { LS.set("casa-cola", items); pintarCola(); });
+  // 15/12, una sola vez por equipo: hasta hoy una PC se anotaba como "tablet" y el
+  // teclado venia al 100 %. Lo que espera en la cola de una PC es de esa PC.
+  if (!LS.get("casa-ajuste-15dic", false)) {
+    if (AJ.alto === 100 && AJ.ancho === 95) AJ.alto = 90;
+    if (DISP_AUTO === "pc" && AJ.dispositivo === "tablet") {
+      AJ.dispositivo = "pc";
+      cola.items.forEach(function (it) { if (it.f && it.f.dispositivo === "tablet") it.f.dispositivo = "pc"; });
+    }
+    cola.items.forEach(function (it) { if (it.f && it.f.quien === "faby") it.f.quien = "mama"; });
+    cola.guardar(cola.items); guardarAjustes(); LS.set("casa-ajuste-15dic", true);
+  }
   function subir() {
     if (!AUTH || !navigator.onLine) { pintarCola(); return Promise.resolve(0); }
     return cola.vaciar(enviar).then(function (n) {
@@ -578,13 +596,13 @@
   function ajustarTeclados() {
     teclados.forEach(function (t) {
       var k = t.cont; if (!k.offsetParent) return;
-      k.style.setProperty("--alto", AJ.alto);
+      k.style.setProperty("--alto", AJ.alto); k.style.setProperty("--ancho", AJ.ancho);   // centrado y apoyado abajo, como en Sesión
       var cs = getComputedStyle(k);
       var w = k.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       var h = k.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
       var lado = Math.max(10, Math.min((w - 54) / 10, (h - 16) / 3));
       k.style.setProperty("--letra", Math.round(lado * 0.62) + "px");
-      k.style.setProperty("--util", Math.max(10, Math.round(lado * 0.24)) + "px");
+      k.style.setProperty("--util", Math.max(10, Math.round(lado * 0.26)) + "px");   // 0,62 y 0,26: los de TeclaLetra en Sesión
     });
   }
   window.addEventListener("resize", function () { ajustarTeclados(); if ($("vTablero").classList.contains("activa")) pintarTablero(); });
@@ -592,7 +610,18 @@
 
   // ------------------------------------------------------------ teclado libre (ABC del tablero)
   var escritoLibre = "";
+  // 15/12: como el teclado libre de Sesión. Con "Sus palabras" solo se encienden las
+  // letras de sus palabras (el espacio no); BORRAR siempre. Una tecla apagada no
+  // escribe ni suena, pero se anota con "-" delante (en Sesión, "-X").
+  function letrasDePalabras(texto) {
+    var usadas = L.normalizar ? L.normalizar(texto) : String(texto || "").toUpperCase();
+    return "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("").filter(function (x) { return usadas.indexOf(x) >= 0; });
+  }
+  function encenderLibre() {
+    tLibre.encender(AJ.libre_teclas === "palabras" ? letrasDePalabras(AJ.palabras).concat(["BORRAR"]) : null);
+  }
   var tLibre = crearTeclado($("tecladoLibre"), function (letra, b, r, c) {
+    if (b.classList.contains("off")) { registrarToque({ id: "-" + letra, texto: "-" + letra }, null, r, c, 10, "teclado"); return; }
     if (letra === "BORRAR") escritoLibre = escritoLibre.slice(0, -1);
     else {
       escritoLibre += letra === "ESPACIO" ? " " : letra;
@@ -602,7 +631,7 @@
     registrarToque({ id: letra, texto: letra }, null, r, c, 10, "teclado");
     $("tEscrito").textContent = escritoLibre || " ";
   });
-  function abrirTeclado() { escritoLibre = ""; $("tEscrito").textContent = " "; $("tAvisoCel").textContent = esCelular() ? AVISO_CEL : ""; ir("teclado"); }
+  function abrirTeclado() { escritoLibre = ""; $("tEscrito").textContent = " "; encenderLibre(); $("tAvisoCel").textContent = esCelular() ? AVISO_CEL : ""; ir("teclado"); }
   $("tCerrar").addEventListener("click", function () { ir("tablero"); });
   $("tEscuchar").addEventListener("click", function () { decir(escritoLibre); });
   $("tBorrarTodo").addEventListener("click", function () { escritoLibre = ""; $("tEscrito").textContent = " "; });
@@ -920,8 +949,8 @@
 
   // ------------------------------------------------------------ ajustes
   function abrirAjustes() {
-    chips($("ajQuien"), [["papa", "Papá"], ["mama", "Mamá"], ["faby", "Faby"]], AJ.quien, function (v) { AJ.quien = v; guardarAjustes(); });
-    chips($("ajDisp"), [["ipad", "iPad"], ["tablet", "Tablet (Xiaomi)"], ["celular", "Celular"]], AJ.dispositivo,
+    chips($("ajQuien"), [["papa", "Papá"], ["mama", "Mamá"], ["maestra", "Maestra"]], AJ.quien, function (v) { AJ.quien = v; guardarAjustes(); });
+    chips($("ajDisp"), [["ipad", "iPad"], ["tablet", "Tablet (Xiaomi)"], ["celular", "Celular"], ["pc", "PC"]], AJ.dispositivo,
       function (v) { AJ.dispositivo = v; guardarAjustes(); });
     chips($("ajUbic"), [["centrado", "Centrado frente a él"], ["mano", "Frente a la mano con que toca"]], AJ.ubicacion,
       function (v) { AJ.ubicacion = v; guardarAjustes(); });
@@ -930,7 +959,19 @@
       function (v) { AJ.voz_letra = v; guardarAjustes(); });
     chips($("ajEspera"), [[800, "0,8 s"], [1500, "1,5 s"], [2500, "2,5 s"], [4000, "4 s"]], AJ.espera_ms,
       function (v) { AJ.espera_ms = v; guardarAjustes(); });
-    chips($("ajAlto"), [[60, "60 %"], [80, "80 %"], [100, "100 %"]], AJ.alto, function (v) { AJ.alto = v; guardarAjustes(); });
+    // 15/12: las mismas opciones que Deletrea Sesión
+    var pintarLetras = function () {
+      $("ajPalabrasFila").style.display = AJ.libre_teclas === "palabras" ? "" : "none";
+      $("ajLetras").textContent = "Letras: " + letrasDePalabras(AJ.palabras).join(" ");
+    };
+    chips($("ajTeclas"), [["palabras", "Sus palabras"], ["todas", "Todas"]], AJ.libre_teclas,
+      function (v) { AJ.libre_teclas = v; guardarAjustes(); pintarLetras(); });
+    $("ajPalabras").value = AJ.palabras; pintarLetras();
+    $("ajPalabras").oninput = function () { AJ.palabras = $("ajPalabras").value; guardarAjustes(); pintarLetras(); };
+    chips($("ajAncho"), [70, 75, 80, 85, 90, 95, 100].map(function (v) { return [v, v + " %"]; }), AJ.ancho,
+      function (v) { AJ.ancho = v; guardarAjustes(); });
+    chips($("ajAlto"), [60, 70, 80, 90, 100].map(function (v) { return [v, v + " %"]; }), AJ.alto,
+      function (v) { AJ.alto = v; guardarAjustes(); });
     llenarVoces(); pintarSugerencia(); pintarSb(); pintarCola();
     $("ajVersion").textContent = "Deletrea Casa " + APP_VERSION + " · equipo detectado: " + DISP_AUTO;
     ir("ajustes");

@@ -101,6 +101,18 @@ var pocos = momentosN2(["2026-10-11", "2026-10-12", "2026-10-13"], 2, [2, 2, 2])
 check(L.sugerirNivel(pocos, 2).sugerencia === "seguir", "6/6 no alcanza: faltan momentos");
 var cel = momentosN2(["2026-10-11", "2026-10-12", "2026-10-13"], 5, [5, 5, 5], { dispositivo: "celular" });
 check(L.sugerirNivel(cel, 2).n === 0, "el celular no cuenta para el nivel (otro mapa motor)");
+// 15/12: la PC es su propio equipo y tampoco cuenta para el nivel
+var pc = momentosN2(["2026-10-11", "2026-10-12", "2026-10-13"], 5, [5, 5, 5], { dispositivo: "pc" });
+check(L.sugerirNivel(pc, 2).n === 0, "la PC no cuenta para el nivel (mouse: otro mapa motor)");
+var UA_WIN = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+var UA_AND = "Mozilla/5.0 (Linux; Android 14; 24018RPACG) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+var UA_IPAD = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+check(L.detectarDispositivo(UA_WIN, 1920, 1080, 0) === "pc", "Windows sin pantalla tactil = pc");
+check(L.detectarDispositivo(UA_WIN, 1920, 1080, 10) === "pc", "Windows con pantalla tactil tambien = pc");
+check(L.detectarDispositivo("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0", 1440, 900, 0) === "pc", "Mac sin tactil = pc");
+check(L.detectarDispositivo(UA_AND, 1504, 1000, 10) === "tablet", "la Xiaomi sigue siendo tablet");
+check(L.detectarDispositivo(UA_IPAD, 1180, 820, 5) === "ipad", "el iPad (se presenta como Mac tactil) sigue siendo ipad");
+check(L.detectarDispositivo(UA_AND + " Mobile", 393, 873, 5) === "celular", "el celular sigue siendo celular");
 var ayudado = momentosN2(["2026-10-11", "2026-10-12", "2026-10-13"], 5, [5, 5, 5], { ayuda: "senalo" });
 check(L.sugerirNivel(ayudado, 2).sugerencia !== "subir", "con 'señalé' no cuenta");
 var retenido = momentosN2(["2026-10-11", "2026-10-12", "2026-10-13"], 5, [5, 5, 5], { ayuda: "espera" });

@@ -153,7 +153,7 @@
   function sugerirNivel(momentos, nivel) {
     var ms = momentos.filter(function (m) {
       return m.tipo_momento !== "juego_letra" && m.nivel === nivel &&
-             m.dispositivo !== "celular";
+             (m.dispositivo === "tablet" || m.dispositivo === "ipad");   // ni celular ni PC (15/12)
     });
     var dias = []; ms.forEach(function (m) { if (dias.indexOf(m.fecha) < 0) dias.push(m.fecha); });
     dias.sort();
@@ -282,8 +282,11 @@
   function detectarDispositivo(ua, ancho, alto, puntosTactiles) {
     ua = ua || "";
     var corto = Math.min(ancho, alto);
-    if (corto < 600) return "celular";
+    // 15/12: una PC es su propio equipo (mouse: otro mapa motor). Se decide por el
+    // sistema, no por el tactil: Chrome en Windows puede anunciar puntos tactiles.
     if (/iPad/.test(ua) || (/Macintosh/.test(ua) && puntosTactiles > 1)) return "ipad";
+    if (!/Android|iPhone|Mobile/.test(ua) && /Windows NT|Macintosh|CrOS|X11/.test(ua)) return "pc";
+    if (corto < 600) return "celular";
     return "tablet";
   }
 
