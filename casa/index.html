@@ -81,7 +81,11 @@
   .paginas button { min-width: 88px; min-height: 48px; border: 0; border-radius: 12px; background: var(--gris); font-size: 22px; }
 
   /* ---------- teclado (el de Deletrea) ---------- */
-  .zona-teclado { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; align-items: flex-end; }
+  /* Mismo espacio que en Sesión: allí, sobre el teclado, hay 310 dp fijos (título 58, barra 52,
+     consigna 70, avance 64, pista 28 y separaciones) y el alto % se aplica a lo que queda.
+     Aquí: 100% de la vista (= pantalla - 16) - 302 px = pantalla - 318, igual que Sesión. */
+  .zona-teclado { flex: 1 1 auto; min-height: 0; max-height: calc(100% - 302px); margin-top: auto;
+                  display: flex; justify-content: center; align-items: flex-end; }
   .teclado {
     width: calc(var(--ancho, 100) * 1%); height: calc(var(--alto, 100) * 1%);
     padding: 10px; border-radius: 16px; background: var(--panel); display: flex; flex-direction: column; gap: 8px;
@@ -328,7 +332,7 @@
 (function () {
   "use strict";
   var L = window.Logica;
-  var APP_VERSION = "casa-0.3 (15/12/2026)";
+  var APP_VERSION = "casa-0.3.1 (15/12/2026)";
   var SB_URL = "https://havgxsolurjqcfzillux.supabase.co";
   var SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhhdmd4c29sdXJqcWNmemlsbHV4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5MTE0ODksImV4cCI6MjEwMjQ4NzQ4OX0.t-CNgb756yx-d3Xo2FSlf2xDx6oTygYkq0FtLyvO-Fk";
 
@@ -590,8 +594,8 @@
       var f = document.createElement("div"); f.className = "fila";
       fila.forEach(function (letra, c) {
         var b = document.createElement("button"); b.className = "tecla"; b.type = "button";
-        if (letra === "BORRAR") { b.className += " util"; b.textContent = "BORRAR"; }
-        else if (letra === "ESPACIO") { b.className += " util doble"; b.textContent = "ESPACIO"; }
+        if (letra === "BORRAR") { b.className += " util"; b.textContent = "borrar"; }       // en minúscula, como en Sesión
+        else if (letra === "ESPACIO") { b.className += " util doble"; b.textContent = "espacio"; }
         else b.textContent = letra;
         b.addEventListener("click", function () { alTocar(letra, b, r, c); });
         teclas[letra] = b; f.appendChild(b);

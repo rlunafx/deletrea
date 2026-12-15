@@ -1,6 +1,6 @@
 // Deletrea Casa: guarda la app y los pictogramas en el equipo para usarla sin internet.
 // Al publicar cambios, subir también este archivo con otra VERSION.
-var VERSION = "deletrea-casa-20261215c";
+var VERSION = "deletrea-casa-20261215d";
 var ARCHIVOS = [
   "./",
   "index.html",
