@@ -328,7 +328,7 @@
 (function () {
   "use strict";
   var L = window.Logica;
-  var APP_VERSION = "casa-0.2 (15/12/2026)";
+  var APP_VERSION = "casa-0.3 (15/12/2026)";
   var SB_URL = "https://havgxsolurjqcfzillux.supabase.co";
   var SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhhdmd4c29sdXJqcWNmemlsbHV4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5MTE0ODksImV4cCI6MjEwMjQ4NzQ4OX0.t-CNgb756yx-d3Xo2FSlf2xDx6oTygYkq0FtLyvO-Fk";
 
@@ -355,17 +355,29 @@
 
   // ------------------------------------------------------------ voz
   var sintesis = window.speechSynthesis;
+  // 15/12: dentro del APK de Android (apk_casa) el WebView no trae speechSynthesis;
+  // el APK presta la voz de Android (TextToSpeech) como window.DeletreaAndroid.
+  var PUENTE = window.DeletreaAndroid || null;
   function voces() {
-    if (!sintesis) return [];
+    var lista;
+    if (PUENTE) { try { lista = JSON.parse(PUENTE.voces()); } catch (e) { lista = []; } }
+    else if (sintesis) lista = sintesis.getVoices();
+    else return [];
     var pref = ["es-pe", "es-419", "es-mx", "es-us", "es-co", "es-ar", "es-cl", "es-es"];
-    return sintesis.getVoices().filter(function (v) { return (v.lang || "").toLowerCase().indexOf("es") === 0; })
+    return lista.filter(function (v) { return (v.lang || "").toLowerCase().indexOf("es") === 0; })
       .sort(function (a, b) {
         var ia = pref.indexOf(a.lang.toLowerCase().replace("_", "-")), ib = pref.indexOf(b.lang.toLowerCase().replace("_", "-"));
         return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
       });
   }
   function decir(texto) {
-    if (!sintesis || typeof SpeechSynthesisUtterance === "undefined" || !texto) return;
+    if (!texto) return;
+    if (PUENTE) {
+      var va = voces(), w = va.filter(function (x) { return x.name === AJ.voz; })[0];
+      try { PUENTE.hablar(String(texto).toLowerCase(), w ? w.name : "", 0.95); } catch (e) {}
+      return;
+    }
+    if (!sintesis || typeof SpeechSynthesisUtterance === "undefined") return;
     var u = new SpeechSynthesisUtterance(String(texto).toLowerCase());
     var vs = voces(), v = vs.filter(function (x) { return x.name === AJ.voz; })[0] || vs[0];
     if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = "es-MX"; }
@@ -973,7 +985,8 @@
     chips($("ajAlto"), [60, 70, 80, 90, 100].map(function (v) { return [v, v + " %"]; }), AJ.alto,
       function (v) { AJ.alto = v; guardarAjustes(); });
     llenarVoces(); pintarSugerencia(); pintarSb(); pintarCola();
-    $("ajVersion").textContent = "Deletrea Casa " + APP_VERSION + " · equipo detectado: " + DISP_AUTO;
+    $("ajVersion").textContent = "Deletrea Casa " + APP_VERSION + " · equipo detectado: " + DISP_AUTO +
+      (PUENTE ? " · app Android (" + (PUENTE.version ? PUENTE.version() : "apk") + "), voz de Android" : "");
     ir("ajustes");
   }
   function pintarSugerencia() {
