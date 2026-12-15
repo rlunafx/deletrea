@@ -53,7 +53,8 @@
   /* ---------- grilla del tablero ---------- */
   .grilla {
     flex: 1 1 auto; min-height: 0; display: grid; gap: var(--gap);
-    grid-template-columns: repeat(var(--cols, 6), 1fr); grid-template-rows: repeat(var(--filas, 4), 1fr);
+    grid-template-columns: repeat(var(--cols, 6), 1fr); grid-template-rows: repeat(var(--filas, 4), var(--alto, 1fr));
+    align-content: start;   /* --alto lo calcula ajustarAlto(): celdas casi cuadradas, sin estirarse */
   }
   .celda {
     position: relative; min-width: 0; min-height: 0; border: 3px solid rgba(0,0,0,.12); border-radius: 16px;
@@ -490,6 +491,19 @@
     $("paginas").classList.toggle("on", npag > 1);
     $("pagTxt").textContent = (pagina + 1) + " / " + npag;
     pintarMensaje();
+    ajustarAlto();
+  }
+  // En pantallas verticales (PC en ventana, celular) las filas llenaban todo el alto y
+  // las celdas quedaban largas. Se limita el alto a 1,1 x el ancho; la posicion de cada
+  // celda no cambia (planificacion motora), solo su tamaño.
+  function ajustarAlto() {
+    var g = $("grilla"), cs = getComputedStyle(g);
+    var cols = +g.style.getPropertyValue("--cols") || 6, filas = +g.style.getPropertyValue("--filas") || 4;
+    var gapF = parseFloat(cs.rowGap) || 0, gapC = parseFloat(cs.columnGap) || 0;
+    var W = g.clientWidth, H = g.clientHeight;
+    if (W <= 0 || H <= 0) return;
+    var ancho = (W - gapC * (cols - 1)) / cols, libre = (H - gapF * (filas - 1)) / filas;
+    g.style.setProperty("--alto", Math.max(40, Math.min(libre, ancho * 1.1)) + "px");
   }
   function nombreActual() { return pila.length > 1 ? TABLEROS[pila[pila.length - 1]].nombre : null; }
   function tocarCelda(c, b, fila, col, cols) {
